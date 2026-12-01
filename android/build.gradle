@@ -59,6 +59,16 @@ subprojects { proj ->
                 }
             }
         }
+        // 统一保底第三方库插件 compileSdk >= 36（修复 cronet_http=34 依赖 jni 要求 API >= 35 的 AAR 元数据冲突）
+        def androidComponents = proj.extensions.findByName('androidComponents')
+        if (androidComponents != null) {
+            androidComponents.finalizeDsl { ext ->
+                def current = ext.compileSdk
+                if (current == null || (current instanceof Number && current.intValue() < 36)) {
+                    ext.compileSdk = 36
+                }
+            }
+        }
         // 统一对齐第三方库插件的 Kotlin 与 Java JVM target（修复 AGP 9 默认 Java 11 与旧插件 Kotlin 1.8 冲突）
         if (proj.state.executed) {
             alignLibraryKotlinJvmTarget(proj)
