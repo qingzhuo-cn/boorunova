@@ -1,0 +1,160 @@
+<svg width="1200" height="340" viewBox="0 0 1200 340" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Deep obsidian-slate canvas -->
+    <linearGradient id="bgDark" x1="0" y1="0" x2="1200" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#090D16"/>
+      <stop offset="50%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#091B26"/>
+    </linearGradient>
+
+    <!-- Aurora glow orbs -->
+    <radialGradient id="glowCyan" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(210 60) rotate(35) scale(460 280)">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.24"/>
+      <stop offset="55%" stop-color="#0EA5E9" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#090D16" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowViolet" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(990 280) rotate(-25) scale(480 300)">
+      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.26"/>
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#090D16" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Brand accent gradients -->
+    <linearGradient id="novaGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#A78BFA"/>
+    </linearGradient>
+    <linearGradient id="emblemBg" x1="0" y1="0" x2="88" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="emblemStroke" x1="0" y1="0" x2="88" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.9"/>
+      <stop offset="55%" stop-color="#38BDF8" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#A78BFA" stop-opacity="0.85"/>
+    </linearGradient>
+    <linearGradient id="cardGlass1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="cardGlass2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#1E1B4B" stop-opacity="0.50"/>
+    </linearGradient>
+    <linearGradient id="cardGlass3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.60"/>
+    </linearGradient>
+    <linearGradient id="borderShine" x1="0" y1="0" x2="1200" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.35"/>
+      <stop offset="45%" stop-color="#94A3B8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0.35"/>
+    </linearGradient>
+
+    <pattern id="dotGridDark" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#E2E8F0" fill-opacity="0.06"/>
+    </pattern>
+
+    <clipPath id="clipCanvasDark">
+      <rect width="1200" height="340" rx="22"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#clipCanvasDark)">
+    <rect width="1200" height="340" rx="22" fill="url(#bgDark)"/>
+    <rect width="1200" height="340" fill="url(#dotGridDark)"/>
+    <rect width="1200" height="340" fill="url(#glowCyan)"/>
+    <rect width="1200" height="340" fill="url(#glowViolet)"/>
+
+    <!-- Subtle decorative orbital arcs -->
+    <circle cx="980" cy="170" r="220" stroke="#38BDF8" stroke-opacity="0.07" stroke-width="1"/>
+    <circle cx="980" cy="170" r="300" stroke="#A78BFA" stroke-opacity="0.05" stroke-width="1" stroke-dasharray="4 8"/>
+
+    <!-- Right-side floating Masonry + Video Keyframe abstract showcase -->
+    <g transform="translate(808, 36)">
+      <!-- Column 1 -->
+      <rect x="0" y="0" width="108" height="148" rx="14" fill="url(#cardGlass1)" stroke="#2DD4BF" stroke-opacity="0.30" stroke-width="1"/>
+      <circle cx="28" cy="30" r="10" fill="#2DD4BF" fill-opacity="0.25"/>
+      <path d="M18 118 L44 86 L66 106 L82 90 L94 118 Z" fill="#2DD4BF" fill-opacity="0.22"/>
+      <rect x="14" y="128" width="52" height="6" rx="3" fill="#CBD5E1" fill-opacity="0.22"/>
+
+      <rect x="0" y="160" width="108" height="108" rx="14" fill="url(#cardGlass3)" stroke="#A78BFA" stroke-opacity="0.28" stroke-width="1"/>
+      <rect x="14" y="176" width="36" height="14" rx="7" fill="#A78BFA" fill-opacity="0.28"/>
+      <text x="32" y="186" text-anchor="middle" font-family="'SFMono-Regular', Consolas, Menlo, monospace" font-size="9" font-weight="600" fill="#DDD6FE">FTS5</text>
+      <rect x="14" y="204" width="80" height="7" rx="3.5" fill="#E2E8F0" fill-opacity="0.18"/>
+      <rect x="14" y="219" width="62" height="7" rx="3.5" fill="#E2E8F0" fill-opacity="0.12"/>
+      <rect x="14" y="234" width="72" height="7" rx="3.5" fill="#E2E8F0" fill-opacity="0.12"/>
+
+      <!-- Column 2 -->
+      <rect x="122" y="24" width="114" height="124" rx="14" fill="url(#cardGlass2)" stroke="#38BDF8" stroke-opacity="0.34" stroke-width="1"/>
+      <!-- Play keyframe badge -->
+      <circle cx="179" cy="76" r="20" fill="#0F172A" fill-opacity="0.65" stroke="#38BDF8" stroke-opacity="0.7" stroke-width="1.5"/>
+      <path d="M174 68 L188 76 L174 84 Z" fill="#38BDF8"/>
+      <rect x="136" y="114" width="86" height="4" rx="2" fill="#E2E8F0" fill-opacity="0.15"/>
+      <rect x="136" y="114" width="54" height="4" rx="2" fill="#38BDF8"/>
+      <text x="179" y="135" text-anchor="middle" font-family="'SFMono-Regular', Consolas, Menlo, monospace" font-size="9" fill="#7DD3FC">libmpv · 60fps</text>
+
+      <rect x="122" y="160" width="114" height="128" rx="14" fill="url(#cardGlass1)" stroke="#38BDF8" stroke-opacity="0.24" stroke-width="1"/>
+      <rect x="136" y="176" width="54" height="16" rx="8" fill="#2DD4BF" fill-opacity="0.22"/>
+      <text x="163" y="187" text-anchor="middle" font-family="'SFMono-Regular', Consolas, Menlo, monospace" font-size="9" font-weight="600" fill="#5EEAD4">HTTP/3</text>
+      <circle cx="212" cy="184" r="6" fill="#2DD4BF" fill-opacity="0.8"/>
+      <rect x="136" y="208" width="84" height="8" rx="4" fill="#E2E8F0" fill-opacity="0.16"/>
+      <rect x="136" y="224" width="66" height="8" rx="4" fill="#E2E8F0" fill-opacity="0.10"/>
+      <rect x="136" y="246" width="86" height="24" rx="8" fill="#0F172A" fill-opacity="0.55" stroke="#2DD4BF" stroke-opacity="0.28"/>
+      <text x="179" y="261" text-anchor="middle" font-family="'SFMono-Regular', Consolas, Menlo, monospace" font-size="9" fill="#99F6E4">BN1$ Source</text>
+
+      <!-- Column 3 (partially clipped edge for depth) -->
+      <rect x="250" y="-10" width="104" height="162" rx="14" fill="url(#cardGlass3)" stroke="#818CF8" stroke-opacity="0.26" stroke-width="1"/>
+      <rect x="250" y="164" width="104" height="126" rx="14" fill="url(#cardGlass2)" stroke="#38BDF8" stroke-opacity="0.22" stroke-width="1"/>
+      <path d="M274 236 L296 208 L314 224 L334 202 L344 236 Z" fill="#38BDF8" fill-opacity="0.18"/>
+    </g>
+
+    <!-- Left-side Brand Stage -->
+    <g transform="translate(64, 56)">
+      <!-- Eyebrow status pill -->
+      <rect x="0" y="0" width="244" height="28" rx="14" fill="#1E293B" fill-opacity="0.85" stroke="#2DD4BF" stroke-opacity="0.35" stroke-width="1"/>
+      <circle cx="16" cy="14" r="4" fill="#2DD4BF"/>
+      <text x="28" y="18" font-family="'SFMono-Regular', Consolas, Menlo, monospace" font-size="11.5" font-weight="600" letter-spacing="0.4" fill="#99F6E4">OPEN-CORE · LOCAL-FIRST v2</text>
+
+      <!-- Emblem + Brand Wordmark -->
+      <g transform="translate(0, 48)">
+        <!-- Rounded Glass Icon -->
+        <rect x="0" y="0" width="76" height="76" rx="20" fill="url(#emblemBg)" stroke="url(#emblemStroke)" stroke-width="1.8"/>
+        <!-- Inner Gallery Frame -->
+        <rect x="13" y="13" width="50" height="50" rx="12" fill="none" stroke="#38BDF8" stroke-opacity="0.22" stroke-width="1.2"/>
+        <!-- 4-point Nova Starburst -->
+        <path d="M38 17 C39.8 30.5 45.5 36.2 59 38 C45.5 39.8 39.8 45.5 38 59 C36.2 45.5 30.5 39.8 17 38 C30.5 36.2 36.2 30.5 38 17 Z" fill="url(#novaGrad)"/>
+        <circle cx="53" cy="23" r="3" fill="#5EEAD4"/>
+
+        <!-- Title -->
+        <text x="96" y="48" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="54" font-weight="800" letter-spacing="-1.2" fill="#F8FAFC">Booru<tspan fill="url(#novaGrad)">Nova</tspan></text>
+        <text x="98" y="75" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="500" fill="#94A3B8">A native workspace for illustrations, sakuga keyframes &amp; open galleries.</text>
+      </g>
+
+      <!-- Tech Spec Pills -->
+      <g transform="translate(0, 158)" font-family="'SFMono-Regular', Consolas, Menlo, monospace" font-size="12.5" font-weight="600">
+        <rect x="0" y="0" width="146" height="32" rx="10" fill="#2DD4BF" fill-opacity="0.12" stroke="#2DD4BF" stroke-opacity="0.42" stroke-width="1"/>
+        <text x="73" y="20" text-anchor="middle" fill="#5EEAD4">15 Engines</text>
+
+        <rect x="158" y="0" width="136" height="32" rx="10" fill="#38BDF8" fill-opacity="0.12" stroke="#38BDF8" stroke-opacity="0.42" stroke-width="1"/>
+        <text x="226" y="20" text-anchor="middle" fill="#7DD3FC">SQLite FTS5</text>
+
+        <rect x="306" y="0" width="144" height="32" rx="10" fill="#818CF8" fill-opacity="0.14" stroke="#818CF8" stroke-opacity="0.45" stroke-width="1"/>
+        <text x="378" y="20" text-anchor="middle" fill="#C7D2FE">libmpv + QUIC</text>
+
+        <rect x="462" y="0" width="138" height="32" rx="10" fill="#F472B6" fill-opacity="0.12" stroke="#F472B6" stroke-opacity="0.42" stroke-width="1"/>
+        <text x="531" y="20" text-anchor="middle" fill="#F9A8D4">BN1$ Sources</text>
+
+        <rect x="612" y="0" width="102" height="32" rx="10" fill="#94A3B8" fill-opacity="0.12" stroke="#94A3B8" stroke-opacity="0.32" stroke-width="1"/>
+        <text x="663" y="20" text-anchor="middle" fill="#CBD5E1">AGPL-3.0</text>
+      </g>
+
+      <!-- Subtle bottom micro-line -->
+      <text x="2" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#64748B">Flutter 3.50+ · Android 8.0+ · Zero Ads · Zero Telemetry · 100% Local-First Data Ownership</text>
+    </g>
+
+    <!-- Outer crisp border -->
+    <rect x="1" y="1" width="1198" height="338" rx="21" stroke="url(#borderShine)" stroke-width="1.5"/>
+  </g>
+</svg>

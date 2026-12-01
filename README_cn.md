@@ -1,143 +1,293 @@
 <div align="center">
 
-<p align="center">
-  <img width="920" alt="BooruNova Banner" src="docs/assets/banner.svg">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-cn-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-cn-light.svg">
+  <img alt="BooruNova — 一个原生客户端，优雅掌控全协议图库、插画参考与作画关键帧" src="docs/assets/banner-cn-dark.svg" width="100%">
+</picture>
+
+<br>
+
+<h3>
+  <em>告别卡顿繁琐的移动端网页图站。</em><br>
+  在一个顺滑、纯粹、本地优先的原生工作台里，收集插画参考、逐帧研习作画、优雅管理全协议图库。
+</h3>
+
+<p>
+  <a href="README_cn.md"><img src="https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-%E5%BD%93%E5%89%8D%E9%A1%B5%E9%9D%A2-0D9488?style=for-the-badge" alt="简体中文"></a>
+  <a href="README.md"><img src="https://img.shields.io/badge/English-Read%20in%20English-0284C7?style=for-the-badge" alt="English"></a>
 </p>
 
-# BooruNova
+<p>
+  <a href="https://github.com/qingzhuo-cn/boorunova/actions/workflows/ci.yml"><img src="https://github.com/qingzhuo-cn/boorunova/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-6366F1?style=flat-square" alt="License"></a>
+  <a href="https://github.com/qingzhuo-cn/boorunova/releases"><img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+"></a>
+  <a href="https://flutter.dev"><img src="https://img.shields.io/badge/Flutter-3.50%2B-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter"></a>
+  <img src="https://img.shields.io/badge/%E5%8D%8F%E8%AE%AE%E5%BC%95%E6%93%8E-15%20%E7%A7%8D-0D9488?style=flat-square" alt="15 种协议引擎">
+  <img src="https://img.shields.io/badge/%E5%8D%95%E5%85%83%E6%B5%8B%E8%AF%95-1%2C002%20%E9%80%9A%E8%BF%87-10B981?style=flat-square" alt="1002 测试通过">
+</p>
 
-**极速、本地优先的跨协议插画参考、动画原画帧研究与标签素材管理工具。**
+<p>
+  <a href="#highlights">核心亮点</a> &nbsp;·&nbsp;
+  <a href="#preview">界面预览</a> &nbsp;·&nbsp;
+  <a href="#protocols">协议矩阵</a> &nbsp;·&nbsp;
+  <a href="#source-packs">便携源包</a> &nbsp;·&nbsp;
+  <a href="#architecture">系统架构</a> &nbsp;·&nbsp;
+  <a href="#open-core">公平承诺</a> &nbsp;·&nbsp;
+  <a href="#build">源码构建</a>
+</p>
 
-基于 **Flutter** 原生打造，内置 **SQLite3 FTS5**、**libmpv 硬解内核** 与 **Cronet HTTP/3** 网络引擎。
-
-[English](README.md) &nbsp;·&nbsp; 简体中文
-
-[![CI](https://github.com/qingzhuo-cn/boorunova/actions/workflows/ci.yml/badge.svg)](https://github.com/qingzhuo-cn/boorunova/actions/workflows/ci.yml)
-[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
-[![Platform: Android 8.0+](https://img.shields.io/badge/Platform-Android%208.0%2B-3DDC84.svg?logo=android&logoColor=white)](https://github.com/qingzhuo-cn/boorunova/releases)
-[![Flutter 3.50+](https://img.shields.io/badge/Flutter-3.50%2B-02569B.svg?logo=flutter&logoColor=white)](https://flutter.dev)
-[![Releases](https://img.shields.io/github/v/release/qingzhuo-cn/boorunova?include_prereleases&label=Release)](https://github.com/qingzhuo-cn/boorunova/releases)
-[![GitHub Stars](https://img.shields.io/github/stars/qingzhuo-cn/boorunova?style=social)](https://github.com/qingzhuo-cn/boorunova)
+<img src="docs/assets/divider.svg" width="100%" alt="">
 
 </div>
 
----
+<a id="highlights"></a>
 
-> [!IMPORTANT]
-> **工具中立性与网络连通性免责说明**
-> - **本地优先的中立客户端**：BooruNova 是纯本地运行的通用多协议画廊客户端（性质同浏览器或本地播放器），不存储、不托管任何图片或视频内容；出厂仅默认内置 **8 个全年龄公开插画与动画原画学习示例站**。
-> - **内置 DoH 边界说明**：软件内置的 **DNS over HTTPS (DoH)** 仅用于加密 DNS 域名解析。对于在特定运营商网络下存在 IP 连接受阻的海外站点，**单开 DoH 无法直连**，请用户自行确保合规网络环境或在「设置 → 网络」中配置本地 `HTTP / SOCKS5` 代理端口。本软件及任何增值扩展均**绝不包含**任何 VPN 或代理节点服务。
+## ✨ 核心亮点
 
----
+无论你是整理灵感情绪板的插画师、逐帧剖析 60fps 原画的作画爱好者，还是在自建局域网图库与多个公开图站之间来回切换的收藏玩家——**BooruNova** 将割裂的图站协议凝练为一座丝滑、纯粹、无打扰的本地视觉工作台。
 
-## 界面预览
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>⚡ 丝滑画廊与跨站聚合搜索</h3>
+      <ul>
+        <li><b>自适应瀑布流</b>（2–6 列可调），支持 4 档量化高清解码、长按浮窗快览、幻灯片巡航与首页离线快照。</li>
+        <li><b>多站并发聚合搜索</b>：一次输入标签即可并行检索多个已保存站点，按评分智能归并排序，单站超时绝不影响全局。</li>
+        <li><b>SQLite3 FTS5 全文引擎</b>：内置 <code>trigram</code> 分词与 WAL 模式，数万条本地收藏、历史记录与中英标签词典毫秒级模糊检索。</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🎬 专业级作画与动态媒体实验室</h3>
+      <ul>
+        <li><b>硬解 <code>libmpv</code> 内核</b>（<code>media_kit</code>），流畅播放 WebM、VP9、AV1、MP4、MKV 与 HLS 动图/视频片段。</li>
+        <li><b>研习级播放控制</b>：支持 <code>0.25×–2.0×</code> 变速、A-B 区间循环、逐帧检视以及一键 <b>无损 PNG 帧导出</b>。</li>
+        <li><b>独立 Isolate 动图转码</b>：后台并发完成 Ugoira → GIF 编码，全程不卡主线程、不掉帧。</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🌐 现代传输与礼貌反封控体系</h3>
+      <ul>
+        <li><b>Cronet HTTP/2 &amp; HTTP/3 (QUIC)</b> 多路复用加速 + 纯 Dart <b>SOCKS5 / HTTP</b> 代理与内置 <b>DoH</b>。</li>
+        <li><b>单站级精细调优</b>：智能/自定义 <code>User-Agent</code>、自定义 Header、同源 <code>Referer</code>、按站直连/代理分流与备用镜像自动故障转移。</li>
+        <li><b>交互式人机验证与礼貌限流</b>：内置 WebView 捕获会话/Cloudflare Cookie，并按域名执行礼貌并发节流，拒绝暴力刷站。</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>📦 <code>BN1$</code> 便携源包与绝对隐私</h3>
+      <ul>
+        <li><b>零锁定自由迁移</b>：通过剪贴板短码 <code>BN1$</code>、标准 <code>Source Spec v1</code> JSON 文件或远程订阅自由分享站点清单，自动脱敏剔除个人密钥。</li>
+        <li><b>一键协议嗅探</b>：输入任意兼容图站地址，<code>BooruRegistry</code> 并发探测协议指纹自动完成配置。</li>
+        <li><b>本地优先隐私金库</b>：Android Keystore 硬件加密凭据、<code>allowBackup="false"</code>、防截屏模糊（<code>FLAG_SECURE</code>）、应用锁，<b>零广告零追踪</b>。</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+<br>
+
+<a id="preview"></a>
+
+## 🖼️ 界面预览
 
 <div align="center">
-  <img src="docs/screenshots/home.png" width="320" alt="BooruNova 瀑布流时间线">
-  &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="docs/screenshots/search.png" width="320" alt="BooruNova 标签自动补全">
-  <br>
-  <sub><b>左：</b>丝滑可调列数瀑布流时间线与一键收藏 &nbsp;·&nbsp; <b>右：</b>毫秒级防抖标签联想与多维检索过滤</sub>
+  <table>
+    <tr>
+      <td align="center" width="50%">
+        <img src="docs/screenshots/home.png" width="320" alt="BooruNova 瀑布流画廊"><br><br>
+        <b>自适应瀑布流与瞬时收藏</b><br>
+        <sub>贴合原图比例的无裁剪瀑布流 · 一键收藏 · 极速切站</sub>
+      </td>
+      <td align="center" width="50%">
+        <img src="docs/screenshots/search.png" width="320" alt="BooruNova 标签联想与搜索"><br><br>
+        <b>防抖标签联想与多维筛选</b><br>
+        <sub>双语标签补全 · 作用域黑名单 · 多站并发聚合搜索</sub>
+      </td>
+    </tr>
+  </table>
 </div>
 
----
+<br>
 
-## 为什么选择 BooruNova v2.0？
+## 🔍 进阶效率与工程细节
 
-插画师、动画原画学习者与数字视觉收集者常常需要在十几个互不兼容的画廊与卡顿的移动网页间来回切换。**BooruNova** 将主流公开图库协议整合进同一个原生、高速、数据完全归你所有的本地空间：
+<details open>
+<summary><b>🗂️ 跨页批量操作、图集阅读与离线管理</b></summary>
+<br>
 
-| 核心架构 | 底层引擎 | 真实体验提升 |
+- **统一多选批量引擎**：在 **收藏、图集详情、下载历史、搜索历史** 任一页面长按即可进入多选模式，一键批量收藏、下载、分享链接、导出/导入 JSON 或批量清理（下载记录支持选择连带删除本机文件）。
+- **作用域标签黑名单**：支持「全局生效」与「仅限指定站点」两级规则，支持原地编辑与 JSON 导入导出，全面覆盖首页、探索、图集、随机与聚合搜索。
+- **图集、评论与翻译注释**：内置图集连读与漫画双页视图，并在支持协议的站点上还原覆盖式翻译注释（Notes）。
+- **离线快照与安全缓存清理**：自动留存最近列表的轻量元数据快照，断网照常回看收藏与历史；清理磁盘缓存时严格保护已下载记录引用的实体文件。
+- **原生 5 语言完整覆盖**：`简体中文` · `繁體中文` · `English` · `日本語` · `한국어`，由 CI 脚本强制校验零硬编码残留。
+
+</details>
+
+<details>
+<summary><b>⚙️ 单站级网络与抓取策略（<code>ServerPreferences</code>）</b></summary>
+<br>
+
+每个站点均可独立配置专属策略，互不干扰：
+- **UA 策略**：`默认` / `智能浏览器兼容 UA` / `自定义 User-Agent`
+- **自定义请求头**：按站附加自定义 HTTP Headers，并自动补齐同源 `Referer`
+- **按站代理分流**：`跟随全局` / `强制直连` / `独立 HTTP 或 SOCKS5 代理`
+- **查询偏好**：自定义每页加载条数（`pageLimit`）与默认隐式过滤标签（`implicitTags`）
+- **Cloudflare 验证通行**：内置 WebView 仅在本地设备保存通过验证后的 `cf_clearance`、会话 Cookie 与一致 UA
+
+</details>
+
+<details>
+<summary><b>🔒 隐私合规、便携备份与装机清单守卫</b></summary>
+<br>
+
+- **凭据绝对隔离**：API Key 与登录态仅保存在 Android Keystore（`FlutterSecureStorage`），**永不**随 JSON/ZIP 备份或 `BN1$` 源包外泄。
+- **全量便携备份（<code>Schema v2</code>）**：支持导出/导入完整 JSON 或 ZIP（含设置、站点清单、黑名单、收藏、搜索/浏览/下载历史及自定义 Hosts），导入前可视化预览各段条数并按明确合并规则安全写入。
+- **CI 装机包级清单审计**：每次代码推送均通过 `aapt2` 解包实测编译出的 APK，硬性断言 `allowBackup="false"`、绝不含 `REQUEST_INSTALL_PACKAGES` 与 `MANAGE_EXTERNAL_STORAGE` 敏感权限。
+
+</details>
+
+<br>
+
+<a id="protocols"></a>
+
+## 🧩 15 种协议引擎矩阵
+
+BooruNova 以模块化适配器覆盖主流公开图库、作画站、自建图床与本地收藏工具：
+
+| 协议家族 | 引擎标识 | 核心支持能力 |
 | :--- | :--- | :--- |
-| **⚡ 毫秒级本地索引** | 嵌入式 **`SQLite3 + FTS5`**（`trigram` 分词 + WAL 模式） | 万级本地收藏、历史记录与中日韩双语标签字典瞬间模糊匹配，告别卡顿。 |
-| **🎬 原画帧级媒体核** | 硬件加速 **`libmpv` (`media_kit`)** | 原生硬解 WebM / VP9 / AV1 / MP4 / MKV 与 HLS 动画片段，支持 A-B 循环、`0.25x–2.0x` 变速、无损 PNG 截帧及独立线程 Ugoira 转 GIF 导出。 |
-| **🌐 现代高速传输层** | Android **`Cronet` (HTTP/2 & HTTP/3 QUIC)** + 纯 Dart **`SOCKS5 / HTTP`** | 多路复用缩略图并发加载、内置 DoH、备用镜像自动故障转移，以及单站点独立代理/直连分流。 |
-| **🛡️ 单站点精细防封** | 精细化 **`ServerPreferences`** + **`HostRateLimiter`** | 支持智能分流 `User-Agent`、自定义请求头、内置 WebView 登录/过盾提取通行 Cookie、单域名礼貌并发限速、单页加载条数及默认隐式附加过滤词。 |
+| **Danbooru 协议族** | `danbooru` | 游标分页、图集（Pools）、翻译注释（Notes）、评论、标签联想、远端收藏 |
+| **Moebooru 协议族** | `moebooru` | 高清插画与作画关键帧 MP4 片段、图集、标签联想 |
+| **DAPI XML / JSON** | `safebooru` · `gelbooru_v2` · `rule34` | 广泛兼容 DAPI 生态、标签补全、多镜像容灾切换 |
+| **e926 / e621 API** | `e621` | 游标分页、严格遵守官方礼貌限速规范、图集与注释 |
+| **Philomena** | `philomena` | 支持过滤器的现代画廊 API 与丰富标签元数据 |
+| **精品插画画廊** | `zerochan` · `eshuushuu` · `anime_pictures` | 精选插画流与高分辨率壁纸图库 |
+| **自建与本地工具** | `szurubooru` · `shimmie2` · `hydrus` | 私有局域网 Booru 接入与 **Hydrus Client API** 直推联动 |
+| **声明式与流媒体** | `custom_json` · `kvs` | 用户自定义 JSONPath 声明式站点适配与通用流媒体列表 |
 
----
+<br>
 
-## 核心特性
+<a id="source-packs"></a>
 
-### 浏览与深度研习
-- **自适应瀑布流与高清查看器**：2–6 列自由调节、4 倍分级量化高清缩放解码、长按浮窗速览、幻灯片轮播，以及双指/下滑跟手交互。
-- **图集、评论与标注**：原生支持图集（Pools）、条漫/双页阅读模式，以及作品内嵌翻译气泡标注（Notes）。
-- **本地隐私与数据安全**：所有站点 API Key 与凭据均通过系统安全存储（Android Keystore）加密保存；支持应用启动锁、防截屏隐私模糊（`FLAG_SECURE`）与全量加密 `.bnbackup` 备份导入导出。
+## 📦 `BN1$` 便携源包与洁净预置
 
-### 灵活的图源管理（`Source Spec v1` 与 `BN1$` 口令）
-- **开箱即用的纯净体验**：出厂内置 8 个全年龄优质公开插画与原画参考站（`Safebooru`、`Danbooru Safe`、`Sakugabooru`、`Konachan.net`、`Zerochan`、`E-Shuushuu`、`e926`、`Derpibooru`）。
-- **任意兼容站自动识别**：输入任意兼容协议的图站网址，`BooruRegistry` 并发探测协议特征，一键完成配置。
-- **无密钥 `BN1$` 压缩分享口令 & JSON 导入导出**：支持通过标准 `Source Spec v1` JSON、远程订阅链接、`.json` 文件或紧凑的 `BN1$` 剪贴板口令快速备份与迁移图源列表（导出时自动剔除全部个人账号与密钥）。
+BooruNova 坚持**开箱洁净**原则：默认仅内置 **8 个适合大众浏览与绘画/作画学习的公开健康图站预设**，同时把自由扩展的能力完整交给用户：
 
-### 支持的公开协议家族
+<div align="center">
 
-| 协议家族 | 引擎标识 | 协议能力 |
-| :--- | :--- | :--- |
-| **Danbooru REST** | `danbooru` | 游标分页、图集、翻译标注、评论、标签补全、远端收藏同步 |
-| **Moebooru** | `moebooru` | 高清插画壁纸与动画原画 MP4 片段、图集与标签联想 |
-| **DAPI XML / JSON** | `safebooru` / `gelbooru_v2` / `rule34` | 多标签检索、标签补全、多镜像站点兼容 |
-| **e926 / e621 API** | `e621` | 游标分页、严格遵循官方速率规范、图集与标注 |
-| **Philomena** | `philomena` | 过滤器感知画廊接口与完整标签分类 |
-| **Zerochan / E-Shuushuu / Anime-Pictures** | `zerochan` / `eshuushuu` / `anime_pictures` | 高清二次元插画与壁纸画廊解析 |
-| **自建站与本地工具** | `szurubooru` / `shimmie2` / `hydrus` | 私有自建图库与局域网 Hydrus Client API 批量推送 |
-| **声明式与流媒体协议** | `custom_json` / `kvs` | 用户自定义 JSON Path 映射规则与通用流媒体列表解析 |
+`Safebooru` · `Danbooru Safe` · `Sakugabooru` · `Konachan.net` · `Zerochan` · `E-Shuushuu` · `e926` · `Derpibooru`
 
----
+</div>
 
-## 系统架构一览
+- **剪贴板自动识别**：复制任意 `BN1$...` 源包口令后打开「站点管理」，即可弹出预览卡片一键导入。
+- **标准 `Source Spec v1`**：支持从本地 `.json` 文件导入、粘贴标准 JSON，或填写社区维护的远程 JSON 订阅链接。
+- **随时一键导出**：将自己整理好的站点清单导出为自动脱敏的 `BN1$` 短码或 JSON，跨设备迁移秒级完成。
+
+> [!IMPORTANT]
+> **工具中立与网络连通性边界说明**
+> - **本地中性客户端**：BooruNova 与浏览器、本地播放器一样属于独立工具软件，不托管、不分发任何第三方内容，亦与任何站点无隶属关系。
+> - **DoH ≠ 代理 / 加速节点**：内置 **DNS over HTTPS (DoH)** 仅加密域名解析过程。若目标站点因地区网络策略存在 IP 级直连限制，仅开启 DoH 无法直接访问，需配合用户自有合规网络环境或本地 `HTTP / SOCKS5` 代理。BooruNova 本体及任何可选扩展均**不内置、不提供**代理节点或 VPN 服务。
+
+<br>
+
+<a id="architecture"></a>
+
+## 🏗️ 系统架构
 
 ```mermaid
 flowchart LR
-    UI["Flutter Material 3 界面<br/>瀑布流 · 查看器 · 单站精细设定"] --> State["Riverpod 状态与同步<br/>分页引擎 · 关注流 · SourcePackCodec"]
-    State --> Engines["BooruRegistry<br/>15 大模块化协议适配器"]
-    State --> Local["本地优先存储层<br/>SQLite3 FTS5 · Hive · Android Keystore"]
-    State --> Media["原生媒体渲染管线<br/>libmpv (media_kit) · 4x 量化缩放 · Ugoira GIF"]
-    Engines --> Net["混合网络传输层<br/>Cronet HTTP/3 · SOCKS5/HTTP 代理 · DoH · 礼貌限流"]
-    UI -.-> SPI["EntitlementProviderSpi<br/>解耦式开源核心扩展槽位"]
+    subgraph UI["表现层 · Flutter Material 3"]
+        A["瀑布流画廊 · 沉浸查看器 · 聚合搜索<br/>图集连读 · 跨页批量栏 · 单站控制"]
+    end
+
+    subgraph State["状态与领域层 · Riverpod"]
+        B["分页状态机 · 订阅追踪 · 作用域黑名单<br/>SourcePackCodec (BN1$) · 备份 v2"]
+    end
+
+    subgraph Core["协议引擎 · 本地存储 · 原生媒体"]
+        C["BooruRegistry<br/>15 种模块化协议适配器"]
+        D["本地优先金库<br/>SQLite3 FTS5 · Hive · Keystore"]
+        E["原生媒体管线<br/>libmpv · 4× 量化解码 · Ugoira GIF"]
+    end
+
+    subgraph Net["现代弹性网络层"]
+        F["Cronet HTTP/3 QUIC · 纯 Dart SOCKS5/HTTP<br/>内置 DoH · 礼貌 HostRateLimiter · CF WebView"]
+    end
+
+    UI --> State
+    State --> C
+    State --> D
+    State --> E
+    C --> Net
+    UI -.-> SPI["EntitlementProviderSpi<br/>完全解耦的 Open-Core 扩展槽"]
 ```
 
----
+<br>
 
-## 开源核心（Open-Core）与良心使用承诺
+<a id="open-core"></a>
 
-本仓库以 **GNU AGPL-3.0-or-later** 协议开放 **BooruNova 社区核心底座**。[GitHub Releases](https://github.com/qingzhuo-cn/boorunova/releases) 发布的官方预编译包在完整保留免费版良心体验的基础上，提供可选的 `Plus / Pro` 本地效率与视觉扩展支持个人独立开发者长期维护：
+## 💎 Open-Core 理念与公平承诺
 
-- **零广告、零弹窗骚扰**：无开屏广告、无信息流推广、绝不打断正常看图。
-- **诚意满满的免费日常体验**：直接开放无损原图保存、2,000 条本地 SQLite 极速收藏、常规站内动图完整播放，以及全部单站防封与代理分流能力。
-- **永不绑架用户历史数据**：您的收藏库、自定义画集与已配置站点 100% 属于本地资产——即便任何增值扩展到期，历史数据依然永久可看、可搜、可随时导出备份。
+本仓库完整开源 **BooruNova Community Open-Core** 核心代码，遵循 **GNU AGPL-3.0-or-later** 协议。通过 [GitHub Releases](https://github.com/qingzhuo-cn/boorunova/releases) 发布的官方正式版安装包会集成可选的 `Plus / Pro` 本地效率扩展，用于支持独立开发者的长期无广告维护。
 
----
+| 我们的原则 | 对每一位用户的真实承诺 |
+| :--- | :--- |
+| **🚫 零广告、零弹窗骚扰** | 永不插入开屏广告、信息流横幅、诱导弹窗或任何第三方行为埋点。 |
+| **🎁 诚意免费体验** | 免费版即享 **Original 原图无损下载**、2,000 条 SQLite 本地收藏、站内动图/视频完整播放，以及 **全部单站反封控与代理网络设置**（绝不卡脖子）。 |
+| **🔐 永不挟持用户数据** | 你的收藏、自建图单、黑名单与站点配置永久归属本地设备——即便可选订阅到期，依然完整可浏览、可检索、可无损导出。 |
 
-## 从源码构建
+<br>
+
+<a id="build"></a>
+
+## 🛠️ 从源码构建
 
 ### 环境要求
 - **Flutter `3.50.1+`**（`Dart 3.14+`）
-- **Java 21 (Temurin)** 与 **Android SDK Platform 36**（`NDK 25.1.8937393`、`CMake 3.22.1`）
+- **Java 21（Temurin）**
+- **Android SDK Platform 36** · **Build-Tools `36.0.0`** · **NDK `28.2.13676358`** · **CMake `3.22.1`**
 
-### 常用命令
+### 快速命令
 
 ```bash
-# 1. 安装依赖
+# 1. 获取依赖
 flutter pub get
 
-# 2. 运行严格静态分析与全量测试
+# 2. 静态分析与完整测试套件（1,002 项测试）
 flutter analyze --fatal-infos
 flutter test
 
-# 3. 构建 Android arm64 正式包
-flutter build apk --release --target-platform android-arm64
+# 3. 构建 arm64 调试版 APK
+flutter build apk --debug --target-platform android-arm64
 ```
 
-### 自动化 CI 源码门禁
-每次提交与 PR 均通过 [CI 工作流](.github/workflows/ci.yml) 自动检验：
-- `flutter analyze --fatal-infos` 与全量 `flutter test`
-- `tool/check_site_presets.sh` —— 强制出厂预置单一数据面约束
-- `tool/check_preview_urls.sh` —— 强制预览画质决策点唯一性
-- `tool/check_i18n_coverage.sh` —— 确保界面层 0 硬编码中文字符串
-- Android `AndroidManifest.xml` 与 `aapt2` 装机权限双重校验
+<details>
+<summary><b>✅ 自动化 CI 质量门禁（每次 Push / PR 自动执行）</b></summary>
+<br>
 
----
+- `flutter analyze --fatal-infos` — 零警告、零 Info 级 Lint 放行
+- `flutter test` — 1,002 项单元测试、Widget 测试、图标黄金测试与 5,000 条大数据回归测试
+- `scripts/check_site_presets.sh` — 站点预置单一真相源守卫
+- `scripts/check_preview_urls.sh` — 预览图选择唯一入口守卫
+- `scripts/check_i18n_coverage.sh` — 界面文案 100% 国际化覆盖守卫
+- `aapt2` APK 清单实测 — 对编译产物直接解包校验权限边界与防备份策略
 
-## 参与贡献与开源协议
+</details>
 
-欢迎提交 Issue、协议解析器修复与代码改进，贡献前请参阅 [CONTRIBUTING.md](CONTRIBUTING.md)。
+<br>
 
-本项目开源核心采用 [GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later)](LICENSE) 协议授权。
+<div align="center">
+
+<img src="docs/assets/divider.svg" width="100%" alt="">
+
+<br>
+
+基于 **[GNU AGPL-3.0-or-later](LICENSE)** 协议开源 · 为插画师、作画研习者与图库收藏者用心打造 ❤️
+
+<br>
+
+<sub>如果 BooruNova 改善了你的看图与创作工作流，欢迎点一颗 ⭐ Star 支持项目成长！</sub>
+
+</div>
