@@ -12,15 +12,29 @@ subprojects {
     def newSubprojectBuildDir = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
-subprojects {
-    project.evaluationDependsOn(":app")
-}
-
 class FlutterSdkVersions {
     int compileSdkVersion = 36
     int minSdkVersion = 26
     int targetSdkVersion = 36
     String ndkVersion = '28.2.13676358'
+}
+
+def alignLibraryKotlinJvmTarget = { Project proj ->
+    def androidExt = proj.extensions.findByName('android')
+    if (androidExt != null && androidExt.hasProperty('compileOptions')) {
+        def targetJava = androidExt.compileOptions.targetCompatibility
+        if (targetJava != null) {
+            def jvmTargetStr = targetJava.isJava8() ? '1.8' : targetJava.toString()
+            proj.tasks.matching { it.class.name.contains('KotlinCompile') }.configureEach { task ->
+                if (task.hasProperty('compilerOptions')) {
+                    def jvmTargetEnum = task.class.classLoader.loadClass(
+                        'org.jetbrains.kotlin.gradle.dsl.JvmTarget'
+                    )
+                    task.compilerOptions.jvmTarget.set(jvmTargetEnum.fromTarget(jvmTargetStr))
+                }
+            }
+        }
+    }
 }
 
 subprojects { proj ->
@@ -45,24 +59,19 @@ subprojects { proj ->
                 }
             }
         }
-    }
-    // 统一对齐每个子项目的 Kotlin 与 Java JVM target（修复 AGP 9 默认 Java 11 与旧插件 Kotlin 1.8 冲突）
-    proj.afterEvaluate {
-        def androidExt = proj.extensions.findByName('android')
-        if (androidExt != null && androidExt.hasProperty('compileOptions')) {
-            def targetJava = androidExt.compileOptions.targetCompatibility
-            if (targetJava != null) {
-                def jvmTargetStr = targetJava.isJava8() ? '1.8' : targetJava.toString()
-                proj.tasks.matching { it.class.name.contains('KotlinCompile') }.configureEach { task ->
-                    if (task.hasProperty('compilerOptions')) {
-                        task.compilerOptions.jvmTarget.set(
-                            org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(jvmTargetStr)
-                        )
-                    }
-                }
+        // 统一对齐第三方库插件的 Kotlin 与 Java JVM target（修复 AGP 9 默认 Java 11 与旧插件 Kotlin 1.8 冲突）
+        if (proj.state.executed) {
+            alignLibraryKotlinJvmTarget(proj)
+        } else {
+            proj.afterEvaluate {
+                alignLibraryKotlinJvmTarget(proj)
             }
         }
     }
+}
+
+subprojects {
+    project.evaluationDependsOn(":app")
 }
 
 tasks.register("clean", Delete) {
