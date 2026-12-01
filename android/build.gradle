@@ -27,17 +27,21 @@ subprojects { proj ->
     proj.plugins.withId('com.android.library') {
         def androidExt = proj.extensions.findByName('android')
         if (androidExt != null) {
-            if (androidExt.extensions.findByName('flutter') == null) {
+            // 仅给 Groovy build.gradle 插件补 flutter 扩展，避免遮蔽 integration_test 等 Kotlin DSL (.kts) 的强类型 flutter 扩展
+            if (proj.buildFile.name == 'build.gradle' &&
+                androidExt.extensions.findByName('flutter') == null) {
                 androidExt.extensions.create('flutter', FlutterSdkVersions)
             }
             // AGP 9.x 移除了 proguard-android.txt，兼容映射至 proguard-android-optimize.txt
-            def origMethod = androidExt.metaClass.getMetaMethod('getDefaultProguardFile', [String] as Class[])
-            if (origMethod != null) {
-                androidExt.metaClass.getDefaultProguardFile = { String fileName ->
-                    def mapped = fileName == 'proguard-android.txt'
-                        ? 'proguard-android-optimize.txt'
-                        : fileName
-                    return origMethod.invoke(delegate, [mapped] as Object[])
+            if (proj.buildFile.name == 'build.gradle') {
+                def origMethod = androidExt.metaClass.getMetaMethod('getDefaultProguardFile', [String] as Class[])
+                if (origMethod != null) {
+                    androidExt.metaClass.getDefaultProguardFile = { String fileName ->
+                        def mapped = fileName == 'proguard-android.txt'
+                            ? 'proguard-android-optimize.txt'
+                            : fileName
+                        return origMethod.invoke(delegate, [mapped] as Object[])
+                    }
                 }
             }
         }
