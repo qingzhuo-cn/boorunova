@@ -14,9 +14,13 @@
 </p>
 
 <p>
-  <a href="https://github.com/qingzhuo-cn/boorunova/releases"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%E5%AE%89%E8%A3%85%E5%8C%85-Android%20APK-38BDF8?style=for-the-badge&logo=android&logoColor=white" alt="下载 Android APK"></a>
-  <a href="README.md"><img src="https://img.shields.io/badge/English-Read%20in%20English-7C7CF8?style=for-the-badge" alt="English"></a>
-  <a href="https://github.com/qingzhuo-cn/boorunova/stargazers"><img src="https://img.shields.io/badge/Star-%E7%82%B9%E8%B5%9E%E6%94%AF%E6%8C%81-E86BA8?style=for-the-badge&logo=github&logoColor=white" alt="Star on GitHub"></a>
+  <a href="./README.md">English</a> &nbsp;|&nbsp; <strong>🌐 简体中文</strong>
+</p>
+
+<p>
+  <a href="https://github.com/qingzhuo-cn/boorunova/releases"><strong>⬇️ 下载安装包</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/qingzhuo-cn/boorunova/issues"><strong>🐛 反馈问题</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/qingzhuo-cn/boorunova/stargazers"><strong>⭐ 点亮 Star</strong></a>
 </p>
 
 <p>
@@ -191,7 +195,7 @@ flutter build apk --debug --target-platform android-arm64
 
 - `flutter analyze --fatal-infos` — 零警告、零 Info 级 Lint 问题
 - `flutter test` — 1,002 项单元测试、Widget 测试、黄金图标测试与 5,000 条聚合压力回归
-- `check_site_presets.sh` · `check_preview_urls.sh` · `check_i18n_coverage.sh` — 架构与国际化不变式守卫
+- `tool/check_site_presets.sh` · `tool/check_preview_urls.sh` · `tool/check_i18n_coverage.sh` — 架构与国际化不变式守卫
 - `aapt2 dump xmltree` — 直接解包实测最终 APK 的合并清单，确保 `allowBackup="false"` 且绝无越权权限
 
 </details>

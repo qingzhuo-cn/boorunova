@@ -14,9 +14,13 @@
 </p>
 
 <p>
-  <a href="https://github.com/qingzhuo-cn/boorunova/releases"><img src="https://img.shields.io/badge/Download-Android%20APK-38BDF8?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK"></a>
-  <a href="README_cn.md"><img src="https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-%E9%98%85%E8%AF%BB%E4%B8%AD%E6%96%87%E7%89%88-7C7CF8?style=for-the-badge" alt="简体中文"></a>
-  <a href="https://github.com/qingzhuo-cn/boorunova/stargazers"><img src="https://img.shields.io/badge/Star-Support%20Project-E86BA8?style=for-the-badge&logo=github&logoColor=white" alt="Star on GitHub"></a>
+  <strong>🌐 English</strong> &nbsp;|&nbsp; <a href="./README_cn.md">简体中文</a>
+</p>
+
+<p>
+  <a href="https://github.com/qingzhuo-cn/boorunova/releases"><strong>⬇️ Download APK</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/qingzhuo-cn/boorunova/issues"><strong>🐛 Report Issue</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/qingzhuo-cn/boorunova/stargazers"><strong>⭐ Star on GitHub</strong></a>
 </p>
 
 <p>
@@ -191,7 +195,7 @@ flutter build apk --debug --target-platform android-arm64
 
 - `flutter analyze --fatal-infos` — Zero warnings, zero info-level lints
 - `flutter test` — 1,002 unit, widget, golden, and 5,000-item stress regression tests
-- `check_site_presets.sh` · `check_preview_urls.sh` · `check_i18n_coverage.sh` — Architectural invariant guards
+- `tool/check_site_presets.sh` · `tool/check_preview_urls.sh` · `tool/check_i18n_coverage.sh` — Architectural invariant guards
 - `aapt2 dump xmltree` — Audits the final compiled APK manifest to guarantee `allowBackup="false"` and zero intrusive permissions
 
 </details>

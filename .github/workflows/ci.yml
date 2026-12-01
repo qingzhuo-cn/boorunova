@@ -3,14 +3,23 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'README*.md'
+      - 'docs/**'
+      - 'LICENSE'
   pull_request:
+    paths-ignore:
+      - 'README*.md'
+      - 'docs/**'
+      - 'LICENSE'
+  workflow_dispatch:
 
 # 同分支的新推送取消旧的运行：CI 只关心最新一次的结果
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# 只做静态检查与单测：证书、密钥、发布都不在这里，PR 无法触碰发布链。
+# 只做静态检查、单测与 debug 构建验证：证书、密钥、发布都不在这里，PR 无法触碰发布链。
 jobs:
   analyze-and-test:
     runs-on: ubuntu-latest
@@ -30,6 +39,22 @@ jobs:
           channel: stable
           cache: true
 
+      - name: 缓存 Gradle 依赖
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-linux-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/settings.gradle', 'android/build.gradle', 'android/app/build.gradle') }}
+          restore-keys: |
+            gradle-linux-
+
+      - name: 缓存 media_kit libmpv 原生 JAR
+        uses: actions/cache@v4
+        with:
+          path: build/media_kit_libs_android_video/v1.1.7
+          key: media-kit-libmpv-v1.1.7
+
       - name: Pub get
         run: flutter pub get
 
@@ -41,33 +66,18 @@ jobs:
         run: flutter test
 
       - name: 依赖体检（只报告，不拦 CI）
-        # 目的是把「有哪些依赖已经落后」打印到日志里，配合每季度一次的小步
-        # 升级，避免攒成大版本再一次性升（那种升级必然伴随大量行为变化）。
-        # `|| true`：有新版本是常态，不该让 PR 变红。
         run: flutter pub outdated || true
 
       - name: 断言站点预置只有一处（源码级）
-        # 预置曾散在「模板 / 引导默认勾选 / 探测域名捷径 / 引擎默认域名 /
-        # 解析器默认站点」五处，容易遗漏更新。这条断言把
-        # 「单一数据面」变成 CI 能拦下来的硬约束。
         run: bash tool/check_site_presets.sh
 
       - name: 断言「预览图选择」只有一处（源码级）
-        # 查看器 / 详情页头图 / 收藏弹层大图曾各写一遍「sample 优先」；
-        # OPT §6.4 把预览画质变成可配置项后，三处必须同时改，而它们正是在
-        # 三次不同的改动里各自被发现的。这条断言把「只有一个决定点」变成硬约束。
         run: bash tool/check_preview_urls.sh
 
       - name: 断言界面文案全部走 T（源码级）
-        # README 对外宣称「界面与提示完整双语」。硬编码中文会让英文用户看到
-        # 半截中文，而这类遗漏只有在切语言时才暴露——做成 CI 断言，宣称才成立。
         run: bash tool/check_i18n_coverage.sh
 
       - name: 断言清单策略（源码级）
-        # 刻意**不**在这里构建 Android：插件里写死的 compileSdk 36 需要 runner
-        # 装对应的 SDK 平台，会给每次 PR 增加数分钟且随时可能因环境漂移而红。
-        # 这里只做源码级断言（快、无依赖），权威断言放在 release.yml 里对
-        # **真正的发布包**跑 aapt2。
         run: |
           set -euo pipefail
           M=android/app/src/main/AndroidManifest.xml
@@ -78,16 +88,11 @@ jobs:
           grep -A3 'READ_EXTERNAL_STORAGE' "$M" | grep -q 'maxSdkVersion="32"'
           test -f android/app/src/main/res/xml/data_extraction_rules.xml
           test -f android/app/src/main/res/xml/backup_rules.xml
-          # 严格断言可执行位：从 Windows 提交 gradlew 时权限位会丢，
-          # CI 上没有可执行位的 wrapper 会静默退回系统 Gradle（版本≠锁定的
-          # 8.7），报错却是一句与原因无关的插件求值失败。此前这里写的是
-          # `test -x || test -f`，正好放过了这个 bug。
           test -x android/gradlew
           test -f android/gradle/wrapper/gradle-wrapper.jar
           echo "清单与备份策略断言通过"
 
       - name: 安装编译所需的 Android SDK 平台与 NDK
-        # 依赖（gal / media_kit / sqlite3_flutter_libs）需要 Android 36 + NDK 25.1 + CMake 3.22。
         run: |
           set -euo pipefail
           SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
@@ -95,15 +100,15 @@ jobs:
           "$SDKMANAGER" "platforms;android-36" "platforms;android-31" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
           ls "${ANDROID_HOME}/platforms" | tail -3
 
+      - name: 预拉取并校验 media_kit libmpv JAR（防 GitHub CDN 618 抖动）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tool/prefetch_media_kit_libs.sh
+
       - name: 构建 debug APK
-        # 真正的"能不能构建"检查：wrapper 能不能跑、AGP 能不能配置每个插件
-        # 项目、清单能不能合并。这一条就是能抓住 gradlew 丢权限位之类问题的
-        # 检查，只是它的报错通常很难读，所以上面先把可执行位断言掉。
         run: flutter build apk --debug --target-platform android-arm64
 
       - name: 校验装机清单（对 APK 本身）
-        # 源码断言查的是"我们写了什么"，这里查的是"最终打进包的是什么"：
-        # 插件可能往合并清单里塞权限，只有解包才看得见。
         run: |
           set -euo pipefail
           APK=build/app/outputs/flutter-apk/app-debug.apk

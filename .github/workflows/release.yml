@@ -35,13 +35,11 @@ jobs:
     outputs:
       has_secrets: ${{ steps.gate.outputs.has_secrets }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      # JDK 写死：ubuntu-latest 默认 Java 已是 25，Gradle 8.7 读不了
-      # （Unsupported class file major version 69）。与 ci.yml 保持同一套组合。
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -51,6 +49,12 @@ jobs:
           flutter-version: 3.50.1
           channel: stable
           cache: true
+
+      - name: 缓存 media_kit libmpv 原生 JAR
+        uses: actions/cache@v4
+        with:
+          path: build/media_kit_libs_android_video/v1.1.7
+          key: media-kit-libmpv-v1.1.7
 
       - name: 检查签名 secrets
         id: gate
@@ -99,13 +103,11 @@ jobs:
     if: needs.preflight.outputs.has_secrets == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      # JDK 写死：ubuntu-latest 默认 Java 已是 25，Gradle 8.7 读不了
-      # （Unsupported class file major version 69）。与 ci.yml 保持同一套组合。
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -115,6 +117,12 @@ jobs:
           flutter-version: 3.50.1
           channel: stable
           cache: true
+
+      - name: 缓存 media_kit libmpv 原生 JAR
+        uses: actions/cache@v4
+        with:
+          path: build/media_kit_libs_android_video/v1.1.7
+          key: media-kit-libmpv-v1.1.7
 
       - name: 还原签名密钥
         # 四个 Secret：KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD
@@ -143,15 +151,18 @@ jobs:
           flutter analyze --fatal-infos
           flutter test
 
-      - name: 安装编译所需的 Android SDK 平台
-        # 保险丝：app 与插件项目都用 compileSdk 36，runner 通常已带该平台
-        # （实测已装 android-34/35/36/37），装了就是个快速空操作。
+      - name: 安装编译所需的 Android SDK 平台与 NDK
         run: |
           set -euo pipefail
           SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+          "$SDKMANAGER" "platforms;android-36" "platforms;android-31" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
           ls "${ANDROID_HOME}/platforms"
+
+      - name: 预拉取并校验 media_kit libmpv JAR（防 GitHub CDN 618 抖动）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tool/prefetch_media_kit_libs.sh
 
       - name: 构建（arm64 专用包 + 双 ABI 通用包）
         # 不加 --target-platform 会把 armeabi-v7a 一起打进通用包（38MB → 56MB），
