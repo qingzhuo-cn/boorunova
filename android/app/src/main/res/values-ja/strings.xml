@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">BooruNova ギャラリー</string>
+    <string name="widget_description">お気に入り作品のフォトフレーム</string>
+    <string name="widget_empty_placeholder">BooruNova でお気に入りを追加すると表示されます</string>
+    <string name="widget_locked_placeholder">アプリロックまたはシークレット中は非表示です</string>
+    <string name="shortcut_favorites_short">お気に入り</string>
+    <string name="shortcut_favorites_long">お気に入りを開く</string>
+    <string name="shortcut_reverse_short">画像検索</string>
+    <string name="shortcut_reverse_long">画像検索を開く</string>
+    <string name="shortcut_watchlist_short">ウォッチ</string>
+    <string name="shortcut_watchlist_long">ウォッチリストを開く</string>
+    <string name="shortcut_incognito_short">シークレット</string>
+    <string name="shortcut_incognito_long">シークレット切替</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">BooruNova Gallery</string>
+    <string name="widget_description">Local favorite artwork photo frame</string>
+    <string name="widget_empty_placeholder">Add safe favorites in BooruNova to display here</string>
+    <string name="widget_locked_placeholder">Gallery hidden while App Lock or Incognito is active</string>
+    <string name="shortcut_favorites_short">Favorites</string>
+    <string name="shortcut_favorites_long">Open Favorites</string>
+    <string name="shortcut_reverse_short">Reverse Search</string>
+    <string name="shortcut_reverse_long">Reverse Image Search</string>
+    <string name="shortcut_watchlist_short">Watchlist</string>
+    <string name="shortcut_watchlist_long">Open Watchlist</string>
+    <string name="shortcut_incognito_short">Incognito</string>
+    <string name="shortcut_incognito_long">Toggle Incognito Mode</string>
+</resources>

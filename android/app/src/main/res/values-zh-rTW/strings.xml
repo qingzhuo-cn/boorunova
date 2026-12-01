@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">BooruNova 畫框</string>
+    <string name="widget_description">展示本機收藏作品的桌面畫框</string>
+    <string name="widget_empty_placeholder">在 BooruNova 收藏全年齡作品後即可展示</string>
+    <string name="widget_locked_placeholder">已開啟隱私鎖或無痕模式，畫框已隱藏</string>
+    <string name="shortcut_favorites_short">收藏</string>
+    <string name="shortcut_favorites_long">開啟本機收藏</string>
+    <string name="shortcut_reverse_short">以圖搜圖</string>
+    <string name="shortcut_reverse_long">開啟以圖搜圖工作台</string>
+    <string name="shortcut_watchlist_short">追蹤動態</string>
+    <string name="shortcut_watchlist_long">開啟追蹤訂閱流</string>
+    <string name="shortcut_incognito_short">無痕模式</string>
+    <string name="shortcut_incognito_long">切換無痕瀏覽</string>
+</resources>

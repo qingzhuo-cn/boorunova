@@ -1,0 +1,5 @@
+{
+ "host": "rule34video.com",
+ "dohAddress": "98.159.108.71",
+ "httpError": "TimeoutException"
+}

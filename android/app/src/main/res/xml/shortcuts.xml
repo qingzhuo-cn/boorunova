@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="shortcut_favorites"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_favorites_short"
+        android:shortcutLongLabel="@string/shortcut_favorites_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.boorunova.app"
+            android:targetClass="com.boorunova.app.MainActivity"
+            android:data="boorunova://route/favorites" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="shortcut_reverse_search"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_reverse_short"
+        android:shortcutLongLabel="@string/shortcut_reverse_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.boorunova.app"
+            android:targetClass="com.boorunova.app.MainActivity"
+            android:data="boorunova://route/reverse-search" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="shortcut_watchlist"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_watchlist_short"
+        android:shortcutLongLabel="@string/shortcut_watchlist_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.boorunova.app"
+            android:targetClass="com.boorunova.app.MainActivity"
+            android:data="boorunova://route/watchlist" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="shortcut_incognito"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_incognito_short"
+        android:shortcutLongLabel="@string/shortcut_incognito_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.boorunova.app"
+            android:targetClass="com.boorunova.app.MainActivity"
+            android:data="boorunova://action/incognito" />
+    </shortcut>
+</shortcuts>

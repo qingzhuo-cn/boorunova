@@ -1,0 +1,46 @@
+{
+ "cloudflare": {
+  "ok": false,
+  "endpoint": "https://1.1.1.1/dns-query",
+  "error": "Expected: not null\n  Actual: <null>\nCloudflare did not return an address\n"
+ },
+ "google": {
+  "ok": false,
+  "endpoint": "https://8.8.8.8/dns-query",
+  "error": "Expected: not null\n  Actual: <null>\nGoogle did not return an address\n"
+ },
+ "quad9": {
+  "ok": false,
+  "endpoint": "https://9.9.9.9/dns-query",
+  "error": "Expected: not null\n  Actual: <null>\nQuad9 did not return an address\n"
+ },
+ "adguard": {
+  "ok": false,
+  "endpoint": "https://dns.adguard-dns.com/dns-query",
+  "error": "Expected: not null\n  Actual: <null>\nAdGuard did not return an address\n"
+ },
+ "opendns": {
+  "ok": false,
+  "endpoint": "https://doh.opendns.com/dns-query",
+  "error": "Expected: not null\n  Actual: <null>\nOpenDNS did not return an address\n"
+ },
+ "alidns": {
+  "ok": true,
+  "endpoint": "https://dns.alidns.com/dns-query",
+  "address": "104.20.23.154"
+ },
+ "dnspod": {
+  "ok": true,
+  "endpoint": "https://doh.pub/dns-query",
+  "address": "104.20.23.154"
+ },
+ "oaifree": {
+  "ok": true,
+  "endpoint": "https://SSS.ddd.oaifree.com/query-dns",
+  "address": "104.20.23.154"
+ },
+ "systemFallback": {
+  "ok": true,
+  "status": 200
+ }
+}

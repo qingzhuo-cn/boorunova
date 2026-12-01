@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 新版品牌底板「子夜星曜」：与 brand_icon.dart 一致的黑曜蓝 → 深钴靛对角渐变，叠加极光冰青与玫瑰星云氛围光。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 子夜黑曜蓝对角主渐变 -->
+    <path android:pathData="M0,0L108,0L108,108L0,108Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="108"
+                android:endY="108">
+                <item android:offset="0" android:color="#FF070B1A"/>
+                <item android:offset="0.52" android:color="#FF0E1736"/>
+                <item android:offset="1" android:color="#FF1A1B4B"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- 右上极光冰青氛围光 -->
+    <path android:pathData="M0,0L108,0L108,108L0,108Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="90.7"
+                android:centerY="17.3"
+                android:gradientRadius="62">
+                <item android:offset="0" android:color="#4622D3EE"/>
+                <item android:offset="0.50" android:color="#183B82F6"/>
+                <item android:offset="1" android:color="#003B82F6"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- 左下玫瑰星云氛围光 -->
+    <path android:pathData="M0,0L108,0L108,108L0,108Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="17.3"
+                android:centerY="92.9"
+                android:gradientRadius="58">
+                <item android:offset="0" android:color="#38F472B6"/>
+                <item android:offset="0.52" android:color="#148B5CF6"/>
+                <item android:offset="1" android:color="#008B5CF6"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

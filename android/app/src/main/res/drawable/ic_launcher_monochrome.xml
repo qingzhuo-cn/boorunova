@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ 主题图标（单色）：星棱取景瞳（四角取景角标 + 45° 菱镜边框 + 中心超新星 + 伴星）。
+     严格居中落于 66dp 安全区内，与新版 brand_icon.dart 视觉同源。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 左上取景角标 -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M37.5,29.5 L33.5,29.5 Q29.5,29.5 29.5,33.5 L29.5,37.5"/>
+    <!-- 右上取景角标 -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M70.5,29.5 L74.5,29.5 Q78.5,29.5 78.5,33.5 L78.5,37.5"/>
+    <!-- 右下取景角标 -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M78.5,70.5 L78.5,74.5 Q78.5,78.5 74.5,78.5 L70.5,78.5"/>
+    <!-- 左下取景角标 -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M37.5,78.5 L33.5,78.5 Q29.5,78.5 29.5,74.5 L29.5,70.5"/>
+
+    <!-- 中央 45° 菱形棱镜轮廓 -->
+    <path
+        android:strokeColor="#D9FFFFFF"
+        android:strokeWidth="2.8"
+        android:strokeLineJoin="round"
+        android:pathData="M54.0,32.0 Q57.2,32.0 59.4,34.2 L73.8,48.6 Q76.0,50.8 76.0,54.0 Q76.0,57.2 73.8,59.4 L59.4,73.8 Q57.2,76.0 54.0,76.0 Q50.8,76.0 48.6,73.8 L34.2,59.4 Q32.0,57.2 32.0,54.0 Q32.0,50.8 34.2,48.6 L48.6,34.2 Q50.8,32.0 54.0,32.0 Z"/>
+
+    <!-- 中心四角超新星 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54.0,40.5 Q56.9,51.1 67.5,54.0 Q56.9,56.9 54.0,67.5 Q51.1,56.9 40.5,54.0 Q51.1,51.1 54.0,40.5 Z"/>
+
+    <!-- 右上伴星 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M71.0,33.5 Q71.9,36.1 74.5,37.0 Q71.9,37.9 71.0,40.5 Q70.1,37.9 67.5,37.0 Q70.1,36.1 71.0,33.5 Z"/>
+</vector>

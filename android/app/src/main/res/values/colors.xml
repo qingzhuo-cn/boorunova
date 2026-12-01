@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 启动画面背景：浅色（冰川珍珠白）/ 深色（子夜星曜黑），与 BrandSplash.lightBackground / darkBackground 严格一致，
+         确保 Android 原生 splash 交接 Flutter 启动动画时零闪白/闪黑。 -->
+    <color name="splash_background_light">#F3F6FC</color>
+    <color name="splash_background_dark">#070B1A</color>
+</resources>

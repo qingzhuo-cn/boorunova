@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# 同分支的新推送取消旧的运行：CI 只关心最新一次的结果
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# 只做静态检查与单测：证书、密钥、发布都不在这里，PR 无法触碰发布链。
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # JDK 写死：ubuntu-latest 的默认 Java 已经到 25，Gradle 8.7 读不了它的
+      # class 文件（报 "Unsupported class file major version 69"）。本机实测
+      # JDK 21 + Gradle 8.7 + Flutter 3.24 的组合可构建，就固定 21。
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # Flutter 版本写死：.metadata 里记录的 revision 与本机不一致，
+      # 不固定版本会让「本机能过、CI 不过」变成日常。
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.24.0
+          channel: stable
+          cache: true
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Analyze
+        # --fatal-infos：让 info 级问题也拦下来，否则 lint 只是装饰
+        run: flutter analyze --fatal-infos
+
+      - name: Test
+        run: flutter test
+
+      - name: 依赖体检（只报告，不拦 CI）
+        # 目的是把「有哪些依赖已经落后」打印到日志里，配合每季度一次的小步
+        # 升级，避免攒成大版本再一次性升（那种升级必然伴随大量行为变化）。
+        # `|| true`：有新版本是常态，不该让 PR 变红。
+        run: flutter pub outdated || true
+
+      - name: 断言站点预置只有一处（源码级）
+        # 预置曾散在「模板 / 引导默认勾选 / 探测域名捷径 / 引擎默认域名 /
+        # 解析器默认站点」五处，容易遗漏更新。这条断言把
+        # 「单一数据面」变成 CI 能拦下来的硬约束。
+        run: bash tool/check_site_presets.sh
+
+      - name: 断言「预览图选择」只有一处（源码级）
+        # 查看器 / 详情页头图 / 收藏弹层大图曾各写一遍「sample 优先」；
+        # OPT §6.4 把预览画质变成可配置项后，三处必须同时改，而它们正是在
+        # 三次不同的改动里各自被发现的。这条断言把「只有一个决定点」变成硬约束。
+        run: bash tool/check_preview_urls.sh
+
+      - name: 断言界面文案全部走 T（源码级）
+        # README 对外宣称「界面与提示完整双语」。硬编码中文会让英文用户看到
+        # 半截中文，而这类遗漏只有在切语言时才暴露——做成 CI 断言，宣称才成立。
+        run: bash tool/check_i18n_coverage.sh
+
+      - name: 断言清单策略（源码级）
+        # 刻意**不**在这里构建 Android：插件里写死的 compileSdk 36 需要 runner
+        # 装对应的 SDK 平台，会给每次 PR 增加数分钟且随时可能因环境漂移而红。
+        # 这里只做源码级断言（快、无依赖），权威断言放在 release.yml 里对
+        # **真正的发布包**跑 aapt2。
+        run: |
+          set -euo pipefail
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q 'android:allowBackup="false"' "$M"
+          grep -q 'android:dataExtractionRules=' "$M"
+          ! grep -q 'REQUEST_INSTALL_PACKAGES' "$M"
+          ! grep -q 'MANAGE_EXTERNAL_STORAGE' "$M"
+          grep -A3 'READ_EXTERNAL_STORAGE' "$M" | grep -q 'maxSdkVersion="32"'
+          test -f android/app/src/main/res/xml/data_extraction_rules.xml
+          test -f android/app/src/main/res/xml/backup_rules.xml
+          # 严格断言可执行位：从 Windows 提交 gradlew 时权限位会丢，
+          # CI 上没有可执行位的 wrapper 会静默退回系统 Gradle（版本≠锁定的
+          # 8.7），报错却是一句与原因无关的插件求值失败。此前这里写的是
+          # `test -x || test -f`，正好放过了这个 bug。
+          test -x android/gradlew
+          test -f android/gradle/wrapper/gradle-wrapper.jar
+          echo "清单与备份策略断言通过"
+
+      - name: 安装编译所需的 Android SDK 平台
+        # 依赖（gal）写死 compileSdk 36；runner 通常已带，装了就是个快速空操作，
+        # 免得镜像变化时构建以一句看不懂的错失败。
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          ls "${ANDROID_HOME}/platforms" | tail -3
+
+      - name: 构建 debug APK
+        # 真正的"能不能构建"检查：wrapper 能不能跑、AGP 能不能配置每个插件
+        # 项目、清单能不能合并。这一条就是能抓住 gradlew 丢权限位之类问题的
+        # 检查，只是它的报错通常很难读，所以上面先把可执行位断言掉。
+        run: flutter build apk --debug --target-platform android-arm64
+
+      - name: 校验装机清单（对 APK 本身）
+        # 源码断言查的是"我们写了什么"，这里查的是"最终打进包的是什么"：
+        # 插件可能往合并清单里塞权限，只有解包才看得见。
+        run: |
+          set -euo pipefail
+          APK=build/app/outputs/flutter-apk/app-debug.apk
+          test -f "$APK"
+          AAPT2=$(ls -d "${ANDROID_HOME}"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -n1)
+          "$AAPT2" dump xmltree "$APK" --file AndroidManifest.xml > /tmp/manifest.txt
+          grep -q 'allowBackup(0x01010280)=false' /tmp/manifest.txt
+          ! grep -q 'REQUEST_INSTALL_PACKAGES' /tmp/manifest.txt
+          ! grep -q 'MANAGE_EXTERNAL_STORAGE' /tmp/manifest.txt
+          grep -A3 'READ_EXTERNAL_STORAGE' /tmp/manifest.txt | grep -q 'maxSdkVersion'
+          echo "装机清单断言通过"

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">BooruNova 갤러리</string>
+    <string name="widget_description">로컬 즐겨찾기 작품 액자 위젯</string>
+    <string name="widget_empty_placeholder">BooruNova에서 즐겨찾기를 추가하면 여기에 표시됩니다</string>
+    <string name="widget_locked_placeholder">앱 잠금 또는 시크릿 모드 중에는 숨겨집니다</string>
+    <string name="shortcut_favorites_short">즐겨찾기</string>
+    <string name="shortcut_favorites_long">즐겨찾기 열기</string>
+    <string name="shortcut_reverse_short">이미지 검색</string>
+    <string name="shortcut_reverse_long">이미지 역검색 열기</string>
+    <string name="shortcut_watchlist_short">구독 목록</string>
+    <string name="shortcut_watchlist_long">구독 목록 열기</string>
+    <string name="shortcut_incognito_short">시크릿 모드</string>
+    <string name="shortcut_incognito_long">시크릿 모드 전환</string>
+</resources>
