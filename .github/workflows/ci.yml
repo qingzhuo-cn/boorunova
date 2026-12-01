@@ -25,11 +25,10 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # Flutter 版本写死：.metadata 里记录的 revision 与本机不一致，
-      # 不固定版本会让「本机能过、CI 不过」变成日常。
+      # Flutter 版本与本机稳定版对齐（3.50.1 / Dart 3.14），确保分析与构建口径一致。
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.24.0
+          flutter-version: 3.50.1
           channel: stable
           cache: true
 
@@ -89,14 +88,13 @@ jobs:
           test -f android/gradle/wrapper/gradle-wrapper.jar
           echo "清单与备份策略断言通过"
 
-      - name: 安装编译所需的 Android SDK 平台
-        # 依赖（gal）写死 compileSdk 36；runner 通常已带，装了就是个快速空操作，
-        # 免得镜像变化时构建以一句看不懂的错失败。
+      - name: 安装编译所需的 Android SDK 平台与 NDK
+        # 依赖（gal / media_kit / sqlite3_flutter_libs）需要 Android 36 + NDK 25.1 + CMake 3.22。
         run: |
           set -euo pipefail
           SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;25.1.8937393" "cmake;3.22.1" > /dev/null
           ls "${ANDROID_HOME}/platforms" | tail -3
 
       - name: 构建 debug APK

@@ -216,7 +216,7 @@ Future<ConnectionTask<Socket>> startSocks5Connect({
       );
 
       if (targetUri.scheme != 'https') return local;
-      return SecureSocket.secure(
+      return await SecureSocket.secure(
         local,
         host: targetUri.host,
         context: securityContext,

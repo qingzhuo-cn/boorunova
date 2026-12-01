@@ -154,7 +154,9 @@ class _ExploreTabState extends ConsumerState<_ExploreTab>
         _loadingMore ||
         !_hasMore ||
         _error != null ||
-        _pagingFailed) return;
+        _pagingFailed) {
+      return;
+    }
     final generation = _requestGeneration;
     _viewportFillQueued = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -165,7 +167,9 @@ class _ExploreTabState extends ConsumerState<_ExploreTab>
           _loadingMore ||
           !_hasMore ||
           _error != null ||
-          _pagingFailed) return;
+          _pagingFailed) {
+        return;
+      }
       if (force ||
           (_scrollController.hasClients &&
               _scrollController.position.extentAfter < 400)) {

@@ -108,7 +108,9 @@ class _PoolDetailPageState extends ConsumerState<PoolDetailPage>
         _loadingMore ||
         _pagingFailed ||
         !_hasMore ||
-        _error != null) return;
+        _error != null) {
+      return;
+    }
     _viewportFillQueued = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _viewportFillQueued = false;

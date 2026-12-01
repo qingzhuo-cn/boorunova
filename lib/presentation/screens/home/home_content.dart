@@ -195,7 +195,9 @@ class _HomeContentState extends ConsumerState<HomeContent> {
       if (pageState.isLoading ||
           !pageState.hasMore ||
           pageState.pagingFailed ||
-          pageState.error != null) return;
+          pageState.error != null) {
+        return;
+      }
       // 以当前视口底部为准，补到屏外一小段；不额外预拉整个屏幕。
       if (_scrollController.position.extentAfter < 400) {
         ref.read(booruPageStateProvider.notifier).loadMore();

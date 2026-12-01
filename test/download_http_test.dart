@@ -278,7 +278,9 @@ void main() {
         if (!_requireHeaders(request, {
           ..._mediaHeaders,
           'Referer': 'https://media.example/post/$index',
-        })) return;
+        })) {
+          return;
+        }
       } else if (request.headers.value('referer') != null ||
           request.headers.value('user-agent') == _mediaHeaders['User-Agent']) {
         request.response.statusCode = HttpStatus.forbidden;
@@ -671,7 +673,9 @@ void main() {
         if (!_requireHeaders(request, {
           ..._mediaHeaders,
           'Range': 'bytes=3-',
-        })) return;
+        })) {
+          return;
+        }
         calls++;
         if (calls == 1) {
           // 服务端说「稍后再来」：0 秒会被夹到 1s，用例只为 1s

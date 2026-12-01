@@ -4,11 +4,12 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:boorunova/boorus/engine/site_presets.dart';
 import 'package:dio/dio.dart';
 
 /// 按 host 维度的礼貌速率限制 + 单域名并发上限保护器（防把源站打崩或触发 429/WAF 封杀）。
 ///
-/// - `e621 / e926` 遵循官方 ≤ 2 req/s（550ms 间隔）；
+/// - 遵循官方限速声明（如 550ms 最小间隔）；
 /// - 其余外网主机默认礼貌最小间隔 120ms 且同域名并发连接上限为 2（跨多站点仍可满速并发）；
 /// - 本地回环地址（127.0.0.1 / localhost / ::1）一律 0 延迟且不限并发，确保单测零耗时。
 class HostRateLimiter {
@@ -24,12 +25,8 @@ class HostRateLimiter {
 
   static final HostRateLimiter shared = HostRateLimiter();
 
-  static const Map<String, Duration> kDefaultHostIntervals = <String, Duration>{
-    'e621.net': Duration(milliseconds: 550),
-    'e926.net': Duration(milliseconds: 550),
-    'chan.sankakucomplex.com': Duration(milliseconds: 350),
-    'capi-v2.sankakucomplex.com': Duration(milliseconds: 350),
-  };
+  static const Map<String, Duration> kDefaultHostIntervals =
+      kDefaultHostRateIntervals;
 
   final Map<String, Duration> _hostIntervals;
   final Duration _defaultExternalInterval;

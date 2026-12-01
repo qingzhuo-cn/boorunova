@@ -50,10 +50,10 @@ import 'package:go_router/go_router.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
-Page<T> _slidePage<T>(Widget child, {bool reduceAnimations = false}) {
+Page<R> _slidePage<R>(Widget child, {bool reduceAnimations = false}) {
   final duration =
       reduceAnimations ? Duration.zero : const Duration(milliseconds: 300);
-  return CustomTransitionPage<T>(
+  return CustomTransitionPage<R>(
     child: child,
     transitionDuration: duration,
     reverseTransitionDuration: duration,
@@ -82,7 +82,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   // 这里从 settings 读取并注入，转场时长真正受设置控制。
   // 用 ref.read 而非 watch：切换该选项不应重建整个 GoRouter（那会丢掉
   // 导航栈），只需要后续新建的页面读到最新值。
-  Page<T> page<T>(Widget child) => _slidePage(
+  Page<R> page<R>(Widget child) => _slidePage<R>(
         child,
         reduceAnimations: ref.read(settingsProvider).reduceAnimations,
       );

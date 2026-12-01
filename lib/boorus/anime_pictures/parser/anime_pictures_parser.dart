@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (c) 2026 BooruNova contributors
 
+import 'package:boorunova/boorus/engine/site_presets.dart';
 import 'package:boorunova/data/repository/booru/entity/post.dart';
 
 class AnimePicturesParser {
   AnimePicturesParser._();
 
-  static const String _defaultImageHost = 'https://images.anime-pictures.net';
+  static final String _defaultImageHost =
+      'https://images.${Uri.parse(kAnimePicturesBaseUrl).host}';
 
   static List<BooruPost> parsePosts(
     String serverId,

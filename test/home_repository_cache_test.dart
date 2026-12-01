@@ -1,12 +1,12 @@
 import 'dart:io';
 
-import 'package:boorunova/data/repository/server/entity/server_preferences.dart';
 import 'package:boorunova/boorus/custom_json/custom_site_spec.dart';
 import 'package:boorunova/boorus/engine/booru_repository.dart';
 import 'package:boorunova/boorus/engine/booru_type.dart';
 import 'package:boorunova/boorus/engine/registry.dart';
 import 'package:boorunova/data/repository/server/credential_store.dart';
 import 'package:boorunova/data/repository/server/entity/server.dart';
+import 'package:boorunova/data/repository/server/entity/server_preferences.dart';
 import 'package:boorunova/data/repository/server/user_server_repo.dart';
 import 'package:boorunova/foundation/database/hive_setup.dart';
 import 'package:boorunova/presentation/provider/booru/page_state.dart';

@@ -169,3 +169,9 @@ const List<SitePreset> kPlannedSitePresets = <SitePreset>[];
 
 /// 引导页默认勾选的站点（按 baseUrl 模板粒度）。
 const Set<String> kPresetOnboardingSelection = <String>{kSafebooruBaseUrl};
+
+/// 对有明确官方限速声明的公开主机设置的礼貌最小请求间隔（单一数据面）。
+const Map<String, Duration> kDefaultHostRateIntervals = <String, Duration>{
+  'e926.net': Duration(milliseconds: 550),
+  'e621.net': Duration(milliseconds: 550),
+};

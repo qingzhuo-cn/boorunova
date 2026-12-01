@@ -86,7 +86,9 @@ class _AggregatedSearchPageState extends ConsumerState<AggregatedSearchPage> {
         _loadingMore ||
         _pagingFailed ||
         !_hasMore ||
-        _error != null) return;
+        _error != null) {
+      return;
+    }
     final generation = _searchGeneration;
     _viewportFillQueued = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -97,7 +99,9 @@ class _AggregatedSearchPageState extends ConsumerState<AggregatedSearchPage> {
           _loadingMore ||
           _pagingFailed ||
           !_hasMore ||
-          _error != null) return;
+          _error != null) {
+        return;
+      }
       if (force ||
           (_scrollController.hasClients &&
               _scrollController.position.extentAfter < 400)) {
