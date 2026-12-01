@@ -12,6 +12,25 @@ subprojects {
     def newSubprojectBuildDir = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { localProps.load(it) }
+}
+def androidSdkDirPath = localProps.getProperty('sdk.dir') ?: System.getenv('ANDROID_HOME') ?: System.getenv('ANDROID_SDK_ROOT')
+def preferredNdk = '28.2.13676358'
+def resolvedNdk = preferredNdk
+if (androidSdkDirPath) {
+    def ndkRoot = new File(androidSdkDirPath, 'ndk')
+    if (!new File(ndkRoot, preferredNdk).isDirectory() && ndkRoot.isDirectory()) {
+        def installed = ndkRoot.listFiles()?.findAll { it.isDirectory() }?.collect { it.name }?.sort()
+        if (installed && !installed.isEmpty()) {
+            resolvedNdk = installed.last()
+        }
+    }
+}
+rootProject.ext.resolvedNdkVersion = resolvedNdk
+
 class FlutterSdkVersions {
     int compileSdkVersion = 36
     int minSdkVersion = 26
@@ -44,7 +63,8 @@ subprojects { proj ->
             // 仅给 Groovy build.gradle 插件补 flutter 扩展，避免遮蔽 integration_test 等 Kotlin DSL (.kts) 的强类型 flutter 扩展
             if (proj.buildFile.name == 'build.gradle' &&
                 androidExt.extensions.findByName('flutter') == null) {
-                androidExt.extensions.create('flutter', FlutterSdkVersions)
+                def flutterCompat = androidExt.extensions.create('flutter', FlutterSdkVersions)
+                flutterCompat.ndkVersion = rootProject.ext.resolvedNdkVersion
             }
             // AGP 9.x 移除了 proguard-android.txt，兼容映射至 proguard-android-optimize.txt
             if (proj.buildFile.name == 'build.gradle') {
@@ -59,13 +79,16 @@ subprojects { proj ->
                 }
             }
         }
-        // 统一保底第三方库插件 compileSdk >= 36（修复 cronet_http=34 依赖 jni 要求 API >= 35 的 AAR 元数据冲突）
+        // 统一保底第三方库插件 compileSdk >= 36 且对齐本机可用 NDK（修复 cronet_http=34 与 jni API>=35 冲突及本地缺 NDK 28.2 报错）
         def androidComponents = proj.extensions.findByName('androidComponents')
         if (androidComponents != null) {
             androidComponents.finalizeDsl { ext ->
                 def current = ext.compileSdk
                 if (current == null || (current instanceof Number && current.intValue() < 36)) {
                     ext.compileSdk = 36
+                }
+                if (ext.ndkVersion != null && !ext.ndkVersion.toString().isEmpty()) {
+                    ext.ndkVersion = rootProject.ext.resolvedNdkVersion
                 }
             }
         }
