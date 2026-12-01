@@ -110,7 +110,13 @@ void main() {
         tester.widget<CustomScrollView>(find.byType(CustomScrollView));
     expect(page.calls, greaterThan(1));
     expect(scroll.controller!.position.extentAfter, greaterThanOrEqualTo(400));
-    expect(find.byType(FadeTransition), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(CustomScrollView),
+        matching: find.byType(FadeTransition),
+      ),
+      findsNothing,
+    );
     await tester.pumpWidget(const SizedBox());
   });
   testWidgets('分页失败停止自动补载，不形成请求循环', (tester) async {

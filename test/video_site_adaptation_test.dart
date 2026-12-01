@@ -70,13 +70,13 @@ void main() {
     test('KvsParser 保留解码后的可读标题', () {
       const html = '''
 <div class="thumb">
-  <a href="https://rule34video.com/video/987/cool-clip/" title="Cool &amp; Crisp &#39;Clip&#39;">
-    <img data-original="https://rule34video.com/t/987.jpg" src="data:image/gif;base64,R0lGOD">
+  <a href="https://media.example.org/video/987/cool-clip/" title="Cool &amp; Crisp &#39;Clip&#39;">
+    <img data-original="https://media.example.org/t/987.jpg" src="data:image/gif;base64,R0lGOD">
   </a>
   <div class="duration">04:20</div>
 </div>
 ''';
-      final posts = KvsParser.parseList('kvs', 'https://rule34video.com', html);
+      final posts = KvsParser.parseList('kvs', 'https://media.example.org', html);
       expect(posts, hasLength(1));
       expect(posts.first.title, "Cool & Crisp 'Clip'");
       expect(posts.first.duration, '04:20');

@@ -1,6 +1,31 @@
+import 'dart:typed_data';
+
 import 'package:boorunova/presentation/widgets/common/brand_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+/// 允许不同平台/Flutter 渲染引擎之间 0.5% 以内的抗锯齿亚像素差异。
+class _TolerantGoldenComparator extends LocalFileComparator {
+  _TolerantGoldenComparator(super.testFile);
+
+  static const double _tolerance = 0.005;
+
+  @override
+  Future<bool> compare(Uint8List imageBytes, Uri golden) async {
+    final result = await GoldenFileComparator.compareLists(
+      imageBytes,
+      await getGoldenBytes(golden),
+    );
+    if (!result.passed && result.diffPercent <= _tolerance) {
+      return true;
+    }
+    if (!result.passed) {
+      final error = await generateFailureOutput(result, golden, basedir);
+      throw FlutterError(error);
+    }
+    return result.passed;
+  }
+}
 
 /// 生成应用品牌图标资源（flutter test --update-goldens 运行后输出到 test/goldens/）。
 ///
@@ -14,6 +39,13 @@ import 'package:flutter_test/flutter_test.dart';
 ///  - splash_logo.png    启动画面居中 logo（透明底、图形铺满画布）
 void main() {
   testWidgets('generate brand icon assets', (tester) async {
+    final prevComparator = goldenFileComparator;
+    if (prevComparator is LocalFileComparator) {
+      goldenFileComparator = _TolerantGoldenComparator(
+        Uri.parse('${prevComparator.basedir}icon_golden_test.dart'),
+      );
+      addTearDown(() => goldenFileComparator = prevComparator);
+    }
     const canvas = 1024.0;
     tester.view.physicalSize = const Size(canvas, canvas);
     tester.view.devicePixelRatio = 1.0;
