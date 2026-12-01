@@ -94,7 +94,7 @@ jobs:
           set -euo pipefail
           SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;25.1.8937393" "cmake;3.22.1" > /dev/null
+          "$SDKMANAGER" "platforms;android-36" "platforms;android-31" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
           ls "${ANDROID_HOME}/platforms" | tail -3
 
       - name: 构建 debug APK

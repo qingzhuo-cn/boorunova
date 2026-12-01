@@ -20,7 +20,7 @@ class FlutterSdkVersions {
     int compileSdkVersion = 36
     int minSdkVersion = 26
     int targetSdkVersion = 36
-    String ndkVersion = '25.1.8937393'
+    String ndkVersion = '28.2.13676358'
 }
 
 subprojects { proj ->
@@ -41,6 +41,23 @@ subprojects { proj ->
                             ? 'proguard-android-optimize.txt'
                             : fileName
                         return origMethod.invoke(delegate, [mapped] as Object[])
+                    }
+                }
+            }
+        }
+    }
+    // 统一对齐每个子项目的 Kotlin 与 Java JVM target（修复 AGP 9 默认 Java 11 与旧插件 Kotlin 1.8 冲突）
+    proj.afterEvaluate {
+        def androidExt = proj.extensions.findByName('android')
+        if (androidExt != null && androidExt.hasProperty('compileOptions')) {
+            def targetJava = androidExt.compileOptions.targetCompatibility
+            if (targetJava != null) {
+                def jvmTargetStr = targetJava.isJava8() ? '1.8' : targetJava.toString()
+                proj.tasks.matching { it.class.name.contains('KotlinCompile') }.configureEach { task ->
+                    if (task.hasProperty('compilerOptions')) {
+                        task.compilerOptions.jvmTarget.set(
+                            org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(jvmTargetStr)
+                        )
                     }
                 }
             }

@@ -16,7 +16,7 @@ def hasReleaseKeystore = keystoreProperties.containsKey('keyAlias') &&
 android {
     namespace = "com.boorunova.app"
     compileSdk = 36
-    ndkVersion = "25.1.8937393"
+    ndkVersion = flutter.ndkVersion
 
     compileOptions {
         coreLibraryDesugaringEnabled = true
