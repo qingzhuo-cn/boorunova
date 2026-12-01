@@ -1,0 +1,221 @@
+<svg width="1200" height="470" viewBox="0 0 1200 470" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="stageBgDC" x1="0" y1="0" x2="1200" y2="470" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A0D1C"/>
+      <stop offset="50%" stop-color="#111633"/>
+      <stop offset="100%" stop-color="#140F29"/>
+    </linearGradient>
+    <radialGradient id="orbCyanDC" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(220 90) rotate(25) scale(420 260)">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0A0D1C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orbIndigoDC" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(600 220) rotate(90) scale(340 420)">
+      <stop offset="0%" stop-color="#7C7CF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0A0D1C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orbRoseDC" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1010 380) rotate(-25) scale(400 260)">
+      <stop offset="0%" stop-color="#E86BA8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0A0D1C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="brandRimDC" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#7C7CF8" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#E86BA8" stop-opacity="0.85"/>
+    </linearGradient>
+    <linearGradient id="phoneBorderDC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#94A3B8" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#475569" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="art1C" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38BDF8"/><stop offset="55%" stop-color="#6366F1"/><stop offset="100%" stop-color="#312E81"/></linearGradient>
+    <linearGradient id="art2C" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FB7185"/><stop offset="52%" stop-color="#C084FC"/><stop offset="100%" stop-color="#3B0764"/></linearGradient>
+    <linearGradient id="art3C" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2DD4BF"/><stop offset="55%" stop-color="#0284C7"/><stop offset="100%" stop-color="#0F172A"/></linearGradient>
+    <linearGradient id="art4C" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FDE68A"/><stop offset="48%" stop-color="#F472B6"/><stop offset="100%" stop-color="#4C1D95"/></linearGradient>
+    <linearGradient id="art5C" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#818CF8"/><stop offset="55%" stop-color="#2563EB"/><stop offset="100%" stop-color="#0B1120"/></linearGradient>
+    <linearGradient id="art6C" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34D399"/><stop offset="55%" stop-color="#0D9488"/><stop offset="100%" stop-color="#134E4A"/></linearGradient>
+    <linearGradient id="videoCanvasC" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1E1B4B"/><stop offset="50%" stop-color="#312E81"/><stop offset="100%" stop-color="#831843"/></linearGradient>
+    <linearGradient id="loopBarC" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#38BDF8"/><stop offset="55%" stop-color="#818CF8"/><stop offset="100%" stop-color="#E86BA8"/></linearGradient>
+    <pattern id="gridDC" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#E2E8F0" fill-opacity="0.06"/></pattern>
+    <clipPath id="stageClipDC"><rect width="1200" height="470" rx="24"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#stageClipDC)">
+    <rect width="1200" height="470" rx="24" fill="url(#stageBgDC)"/>
+    <rect width="1200" height="470" fill="url(#gridDC)"/>
+    <rect width="1200" height="470" fill="url(#orbCyanDC)"/>
+    <rect width="1200" height="470" fill="url(#orbIndigoDC)"/>
+    <rect width="1200" height="470" fill="url(#orbRoseDC)"/>
+    <ellipse cx="600" cy="240" rx="460" ry="135" transform="rotate(-8 600 240)" stroke="url(#brandRimDC)" stroke-opacity="0.16" stroke-width="1.5"/>
+
+    <!-- LEFT PHONE -->
+    <g transform="translate(64, 48)">
+      <rect x="0" y="0" width="302" height="390" rx="28" fill="#0B1020" stroke="url(#phoneBorderDC)" stroke-width="1.5"/>
+      <rect x="10" y="10" width="282" height="370" rx="20" fill="#11182D"/>
+
+      <text x="26" y="30" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="600" fill="#94A3B8">9:41</text>
+      <text x="274" y="30" text-anchor="end" font-family="'SFMono-Regular', Consolas, monospace" font-size="9.5" fill="#38BDF8">FTS5 · 3ms</text>
+
+      <rect x="22" y="42" width="258" height="34" rx="12" fill="#1B2542" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1"/>
+      <circle cx="38" cy="59" r="5" stroke="#38BDF8" stroke-width="1.6"/>
+      <line x1="42" y1="63" x2="46" y2="67" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round"/>
+      <text x="54" y="63" font-family="'SFMono-Regular', Consolas, monospace" font-size="11.5" fill="#F8FAFC">sky_clouds sakuga</text>
+      <rect x="176" y="51" width="1.5" height="16" fill="#38BDF8"/>
+
+      <text x="24" y="96" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="700" fill="#64748B">多站并发聚合检索（3 站）</text>
+      <rect x="22" y="105" width="88" height="22" rx="11" fill="#2DD4BF" fill-opacity="0.16" stroke="#2DD4BF" stroke-opacity="0.45"/>
+      <text x="66" y="119" text-anchor="middle" font-family="'SFMono-Regular', Consolas, monospace" font-size="9.5" font-weight="600" fill="#5EEAD4">Safebooru 40</text>
+      <rect x="116" y="105" width="84" height="22" rx="11" fill="#7C7CF8" fill-opacity="0.18" stroke="#7C7CF8" stroke-opacity="0.45"/>
+      <text x="158" y="119" text-anchor="middle" font-family="'SFMono-Regular', Consolas, monospace" font-size="9.5" font-weight="600" fill="#C7D2FE">Danbooru 32</text>
+      <rect x="206" y="105" width="74" height="22" rx="11" fill="#E86BA8" fill-opacity="0.16" stroke="#E86BA8" stroke-opacity="0.45"/>
+      <text x="243" y="119" text-anchor="middle" font-family="'SFMono-Regular', Consolas, monospace" font-size="9.5" font-weight="600" fill="#F9A8D4">Sakuga 18</text>
+
+      <text x="24" y="148" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="700" fill="#64748B">中英双语标签联想</text>
+      <g font-family="'SFMono-Regular', Consolas, monospace" font-size="11">
+        <rect x="22" y="157" width="258" height="36" rx="10" fill="#18223D"/>
+        <text x="34" y="173" fill="#38BDF8">#</text>
+        <text x="48" y="173" font-weight="600" fill="#F1F5F9">sky_clouds</text>
+        <text x="48" y="186" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="9.5" fill="#94A3B8">云海天空 · 氛围参考</text>
+        <text x="268" y="179" text-anchor="end" font-size="10" fill="#64748B">184K</text>
+
+        <rect x="22" y="199" width="258" height="36" rx="10" fill="#18223D"/>
+        <text x="34" y="215" fill="#A78BFA">#</text>
+        <text x="48" y="215" font-weight="600" fill="#F1F5F9">sakuga_effects</text>
+        <text x="48" y="228" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="9.5" fill="#94A3B8">作画特效 · 关键帧研习</text>
+        <text x="268" y="221" text-anchor="end" font-size="10" fill="#64748B">42K</text>
+
+        <rect x="22" y="241" width="258" height="36" rx="10" fill="#18223D"/>
+        <text x="34" y="257" fill="#E86BA8">#</text>
+        <text x="48" y="257" font-weight="600" fill="#F1F5F9">sunset_gradient</text>
+        <text x="48" y="270" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="9.5" fill="#94A3B8">日落渐变 · 配色情绪板</text>
+        <text x="268" y="263" text-anchor="end" font-size="10" fill="#64748B">96K</text>
+      </g>
+
+      <rect x="22" y="290" width="258" height="74" rx="12" fill="#0F172A" stroke="#7C7CF8" stroke-opacity="0.28"/>
+      <text x="34" y="309" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="700" fill="#C7D2FE">作用域标签黑名单已启用</text>
+      <rect x="34" y="319" width="76" height="20" rx="6" fill="#EF4444" fill-opacity="0.16" stroke="#EF4444" stroke-opacity="0.4"/>
+      <text x="72" y="332" text-anchor="middle" font-family="'SFMono-Regular', Consolas, monospace" font-size="9.5" fill="#FCA5A5">-watermark</text>
+      <rect x="116" y="319" width="60" height="20" rx="6" fill="#EF4444" fill-opacity="0.16" stroke="#EF4444" stroke-opacity="0.4"/>
+      <text x="146" y="332" text-anchor="middle" font-family="'SFMono-Regular', Consolas, monospace" font-size="9.5" fill="#FCA5A5">-lowres</text>
+      <rect x="182" y="319" width="84" height="20" rx="6" fill="#38BDF8" fill-opacity="0.14"/>
+      <text x="224" y="332" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="9.5" fill="#7DD3FC">全局 + 单站</text>
+      <text x="34" y="355" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="9.5" fill="#64748B">自动作用于首页、图集与跨站聚合</text>
+    </g>
+
+    <!-- CENTER HERO PHONE -->
+    <g transform="translate(422, 20)">
+      <rect x="0" y="0" width="356" height="430" rx="32" fill="#090D1A" stroke="url(#brandRimDC)" stroke-width="2"/>
+      <rect x="10" y="10" width="336" height="410" rx="24" fill="#0F1426"/>
+
+      <text x="26" y="33" font-family="-apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="800" fill="#F8FAFC">Booru<tspan fill="#38BDF8">Nova</tspan></text>
+      <rect x="242" y="19" width="88" height="20" rx="10" fill="#2DD4BF" fill-opacity="0.16" stroke="#2DD4BF" stroke-opacity="0.45"/>
+      <text x="286" y="32" text-anchor="middle" font-family="'SFMono-Regular', Consolas, monospace" font-size="9.5" font-weight="600" fill="#5EEAD4">QUIC · 120Hz</text>
+
+      <!-- Col 1 -->
+      <g transform="translate(22, 48)">
+        <rect x="0" y="0" width="98" height="146" rx="12" fill="url(#art1C)"/>
+        <circle cx="72" cy="28" r="14" fill="#FDE68A" fill-opacity="0.85"/>
+        <path d="M0 116 L34 72 L62 100 L82 82 L98 112 L98 146 L0 146 Z" fill="#0F172A" fill-opacity="0.45"/>
+        <path d="M0 128 L42 96 L98 130 L98 146 L0 146 Z" fill="#090D1A" fill-opacity="0.55"/>
+        <rect x="8" y="8" width="28" height="15" rx="7.5" fill="#090D1A" fill-opacity="0.55"/>
+        <text x="22" y="18.5" text-anchor="middle" font-family="'SFMono-Regular', Consolas, monospace" font-size="8.5" font-weight="700" fill="#E2E8F0">4K</text>
+        <circle cx="84" cy="132" r="9" fill="#090D1A" fill-opacity="0.55"/>
+        <path d="M84 136 C84 136 79 132.5 79 130 C79 128.6 80.2 127.8 81.5 127.8 C82.5 127.8 83.4 128.4 84 129.2 C84.6 128.4 85.5 127.8 86.5 127.8 C87.8 127.8 89 128.6 89 130 C89 132.5 84 136 84 136 Z" fill="#FB7185"/>
+
+        <rect x="0" y="156" width="98" height="142" rx="12" fill="url(#art6C)"/>
+        <path d="M0 78 Q32 48 64 70 T98 56 L98 142 L0 142 Z" fill="#A7F3D0" fill-opacity="0.22"/>
+        <path d="M0 108 Q45 86 98 116 L98 142 L0 142 Z" fill="#064E3B" fill-opacity="0.55"/>
+        <circle cx="84" cy="284" r="9" fill="#090D1A" fill-opacity="0.5"/>
+        <path d="M84 288 C84 288 79 284.5 79 282 C79 280.6 80.2 279.8 81.5 279.8 C82.5 279.8 83.4 280.4 84 281.2 C84.6 280.4 85.5 279.8 86.5 279.8 C87.8 279.8 89 280.6 89 282 C89 284.5 84 288 84 288 Z" fill="#F8FAFC" fill-opacity="0.85"/>
+      </g>
+
+      <!-- Col 2 -->
+      <g transform="translate(129, 48)">
+        <rect x="0" y="0" width="98" height="118" rx="12" fill="url(#art2C)"/>
+        <circle cx="49" cy="64" r="24" fill="#FEF3C7" fill-opacity="0.88"/>
+        <path d="M0 92 Q28 76 54 88 T98 82 L98 118 L0 118 Z" fill="#2E1065" fill-opacity="0.55"/>
+        <rect x="8" y="8" width="34" height="15" rx="7.5" fill="#090D1A" fill-opacity="0.55"/>
+        <text x="25" y="18.5" text-anchor="middle" font-family="'SFMono-Regular', Consolas, monospace" font-size="8.5" font-weight="700" fill="#F9A8D4">原图</text>
+        <circle cx="84" cy="104" r="9" fill="#090D1A" fill-opacity="0.55"/>
+        <path d="M84 108 C84 108 79 104.5 79 102 C79 100.6 80.2 99.8 81.5 99.8 C82.5 99.8 83.4 100.4 84 101.2 C84.6 100.4 85.5 99.8 86.5 99.8 C87.8 99.8 89 100.6 89 102 C89 104.5 84 108 84 108 Z" fill="#FB7185"/>
+
+        <rect x="0" y="128" width="98" height="170" rx="12" fill="url(#art5C)"/>
+        <path d="M49 156 L58 190 L92 198 L58 206 L49 240 L40 206 L6 198 L40 190 Z" fill="#E0F2FE" fill-opacity="0.85"/>
+        <circle cx="49" cy="198" r="14" fill="#FDE68A" fill-opacity="0.5"/>
+        <rect x="8" y="136" width="44" height="16" rx="8" fill="#0284C7"/>
+        <text x="30" y="147" text-anchor="middle" font-family="'SFMono-Regular', Consolas, monospace" font-size="8.5" font-weight="700" fill="#FFFFFF">▶ MP4</text>
+        <rect x="10" y="272" width="78" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.25"/>
+        <rect x="10" y="272" width="48" height="4" rx="2" fill="#38BDF8"/>
+        <text x="10" y="289" font-family="'SFMono-Regular', Consolas, monospace" font-size="8.5" fill="#CBD5E1">60fps · 0:14</text>
+      </g>
+
+      <!-- Col 3 -->
+      <g transform="translate(236, 48)">
+        <rect x="0" y="0" width="98" height="164" rx="12" fill="url(#art3C)"/>
+        <circle cx="49" cy="48" r="18" fill="#CCFBF1" fill-opacity="0.75"/>
+        <path d="M0 98 Q24 88 49 98 T98 98 L98 164 L0 164 Z" fill="#0F172A" fill-opacity="0.35"/>
+        <rect x="8" y="8" width="38" height="15" rx="7.5" fill="#090D1A" fill-opacity="0.55"/>
+        <text x="27" y="18.5" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="8.5" font-weight="700" fill="#5EEAD4">图集</text>
+        <circle cx="84" cy="150" r="9" fill="#090D1A" fill-opacity="0.55"/>
+        <path d="M84 154 C84 154 79 150.5 79 148 C79 146.6 80.2 145.8 81.5 145.8 C82.5 145.8 83.4 146.4 84 147.2 C84.6 146.4 85.5 145.8 86.5 145.8 C87.8 145.8 89 146.6 89 148 C89 150.5 84 154 84 154 Z" fill="#FB7185"/>
+
+        <rect x="0" y="174" width="98" height="124" rx="12" fill="url(#art4C)"/>
+        <path d="M0 248 L36 218 L66 244 L98 214 L98 298 L0 298 Z" fill="#3B0764" fill-opacity="0.48"/>
+        <circle cx="72" cy="196" r="10" fill="#FEF9C3" fill-opacity="0.9"/>
+        <rect x="8" y="182" width="30" height="15" rx="7.5" fill="#090D1A" fill-opacity="0.55"/>
+        <text x="23" y="192.5" text-anchor="middle" font-family="'SFMono-Regular', Consolas, monospace" font-size="8.5" font-weight="700" fill="#FDE68A">GIF</text>
+      </g>
+
+      <rect x="22" y="362" width="312" height="44" rx="22" fill="#18223D" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1"/>
+      <circle cx="44" cy="384" r="11" fill="url(#brandRimDC)"/>
+      <path d="M44 377 C44.6 381.4 46.6 383.4 51 384 C46.6 384.6 44.6 386.6 44 391 C43.4 386.6 41.4 384.6 37 384 C41.4 383.4 43.4 381.4 44 377 Z" fill="#FFFFFF"/>
+      <text x="66" y="388" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" fill="#94A3B8">点击搜索标签，畅游全协议图库...</text>
+      <rect x="294" y="372" width="28" height="24" rx="12" fill="#38BDF8" fill-opacity="0.18"/>
+      <text x="308" y="388" text-anchor="middle" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#7DD3FC">8</text>
+    </g>
+
+    <!-- RIGHT PHONE -->
+    <g transform="translate(834, 48)">
+      <rect x="0" y="0" width="302" height="390" rx="28" fill="#0B1020" stroke="url(#phoneBorderDC)" stroke-width="1.5"/>
+      <rect x="10" y="10" width="282" height="370" rx="20" fill="#11182D"/>
+
+      <rect x="20" y="22" width="262" height="150" rx="14" fill="url(#videoCanvasC)" stroke="#818CF8" stroke-opacity="0.4"/>
+      <ellipse cx="151" cy="86" rx="88" ry="32" transform="rotate(-14 151 86)" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
+      <path d="M151 44 L160 77 L194 86 L160 95 L151 128 L142 95 L108 86 L142 77 Z" fill="#F8FAFC" fill-opacity="0.9"/>
+      <circle cx="151" cy="86" r="10" fill="#FDE68A"/>
+      <rect x="30" y="32" width="88" height="18" rx="9" fill="#090D1A" fill-opacity="0.65"/>
+      <text x="74" y="44" text-anchor="middle" font-family="'SFMono-Regular', Consolas, monospace" font-size="9" font-weight="600" fill="#7DD3FC">libmpv · VP9</text>
+      <rect x="228" y="32" width="44" height="18" rx="9" fill="#E86BA8" fill-opacity="0.28"/>
+      <text x="250" y="44" text-anchor="middle" font-family="'SFMono-Regular', Consolas, monospace" font-size="9" font-weight="700" fill="#F9A8D4">0.25×</text>
+
+      <rect x="30" y="148" width="242" height="5" rx="2.5" fill="#FFFFFF" fill-opacity="0.16"/>
+      <rect x="74" y="148" width="118" height="5" rx="2.5" fill="url(#loopBarC)"/>
+      <circle cx="74" cy="150.5" r="5" fill="#38BDF8"/>
+      <circle cx="192" cy="150.5" r="5" fill="#E86BA8"/>
+      <text x="30" y="165" font-family="'SFMono-Regular', Consolas, monospace" font-size="8.5" fill="#CBD5E1">第 142 / 360 帧</text>
+      <text x="272" y="165" text-anchor="end" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="8.5" fill="#5EEAD4">A-B 循环开启</text>
+
+      <rect x="20" y="182" width="126" height="28" rx="9" fill="#1B2542" stroke="#38BDF8" stroke-opacity="0.35"/>
+      <text x="83" y="200" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="600" fill="#7DD3FC">无损 PNG 抓帧</text>
+      <rect x="156" y="182" width="126" height="28" rx="9" fill="#1B2542" stroke="#E86BA8" stroke-opacity="0.35"/>
+      <text x="219" y="200" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="600" fill="#F9A8D4">Ugoira 转 GIF</text>
+
+      <rect x="20" y="222" width="262" height="146" rx="14" fill="#0F172A" stroke="#2DD4BF" stroke-opacity="0.35"/>
+      <rect x="32" y="234" width="84" height="18" rx="9" fill="#2DD4BF" fill-opacity="0.18"/>
+      <text x="74" y="246" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', monospace" font-size="9" font-weight="700" fill="#5EEAD4">BN1$ 源包</text>
+      <text x="270" y="246" text-anchor="end" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="9.5" font-weight="600" fill="#38BDF8">一键识别导入</text>
+
+      <rect x="32" y="260" width="238" height="26" rx="7" fill="#18223D"/>
+      <text x="42" y="276" font-family="'SFMono-Regular', Consolas, monospace" font-size="9.5" fill="#94A3B8">BN1$eJzVVMtu2zAQ/JUC...9kQ</text>
+
+      <text x="32" y="305" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="9.5" font-weight="700" fill="#64748B">单站精细反封控与代理分流</text>
+      <rect x="32" y="314" width="74" height="20" rx="6" fill="#38BDF8" fill-opacity="0.14"/>
+      <text x="69" y="327" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="9" fill="#7DD3FC">智能 UA</text>
+      <rect x="112" y="314" width="76" height="20" rx="6" fill="#7C7CF8" fill-opacity="0.16"/>
+      <text x="150" y="327" text-anchor="middle" font-family="'SFMono-Regular', Consolas, monospace" font-size="9" fill="#C7D2FE">SOCKS5</text>
+      <rect x="194" y="314" width="76" height="20" rx="6" fill="#2DD4BF" fill-opacity="0.15"/>
+      <text x="232" y="327" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="9" fill="#5EEAD4">CF 通行 ✓</text>
+      <text x="32" y="354" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="9.5" fill="#64748B">密钥仅保存在 Android Keystore 硬件隔离区</text>
+    </g>
+
+    <rect x="1" y="1" width="1198" height="468" rx="23" stroke="url(#brandRimDC)" stroke-opacity="0.32" stroke-width="1.5"/>
+  </g>
+</svg>

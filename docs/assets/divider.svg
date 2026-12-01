@@ -1,13 +1,13 @@
-<svg width="1000" height="12" viewBox="0 0 1000 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="1000" height="16" viewBox="0 0 1000 16" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="divGrad" x1="0" y1="6" x2="1000" y2="6" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0"/>
-      <stop offset="25%" stop-color="#2DD4BF" stop-opacity="0.45"/>
-      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.85"/>
-      <stop offset="75%" stop-color="#818CF8" stop-opacity="0.45"/>
-      <stop offset="100%" stop-color="#818CF8" stop-opacity="0"/>
+    <linearGradient id="novaDiv" x1="0" y1="8" x2="1000" y2="8" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#38BDF8" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#7C7CF8" stop-opacity="0.9"/>
+      <stop offset="72%" stop-color="#E86BA8" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#E86BA8" stop-opacity="0"/>
     </linearGradient>
   </defs>
-  <rect x="0" y="5.25" width="1000" height="1.5" rx="0.75" fill="url(#divGrad)"/>
-  <circle cx="500" cy="6" r="3" fill="#38BDF8"/>
+  <rect x="0" y="7.25" width="1000" height="1.5" rx="0.75" fill="url(#novaDiv)"/>
+  <path d="M500 1.5 L502 6 L506.5 8 L502 10 L500 14.5 L498 10 L493.5 8 L498 6 Z" fill="#FDE68A"/>
 </svg>
