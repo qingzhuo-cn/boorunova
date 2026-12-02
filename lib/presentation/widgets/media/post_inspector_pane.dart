@@ -5,6 +5,7 @@ import 'package:boorunova/boorus/engine/booru_repository.dart';
 import 'package:boorunova/data/repository/favorites/user_favorite_repo.dart';
 import 'package:boorunova/data/repository/server/user_server_repo.dart';
 import 'package:boorunova/data/repository/tags_dict/tag_translation_repo.dart';
+import 'package:boorunova/foundation/entitlement/entitlement_gate.dart';
 import 'package:boorunova/foundation/util/image_decode.dart';
 import 'package:boorunova/foundation/util/image_downloader.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
@@ -63,6 +64,16 @@ class _PostInspectorPaneState extends ConsumerState<PostInspectorPane> {
   }
 
   Future<void> _download(PostSummary post) async {
+    final isVideoOrGif = isVideoPost(post) ||
+        const <String>{'gif', 'zip', 'mp4', 'webm'}
+            .contains(post.fileExt?.toLowerCase());
+    if (!await EntitlementGate.checkSingleDownload(
+      context,
+      isVideoOrGif: isVideoOrGif,
+    )) {
+      return;
+    }
+    if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final settings = ref.read(settingsProvider);
     final prefs = ref.read(userServerRepoProvider).preferencesOf(post.serverId);

@@ -3,6 +3,8 @@
 
 import 'dart:collection';
 
+import 'package:boorunova/boorus/engine/site_presets.dart';
+
 /// 本地诊断日志：只在内存里保留最近若干条错误，供用户**主动**导出分享。
 ///
 /// 为什么不上报：应用的核心承诺是「数据不出设备」。此前 release 下的未捕获
@@ -30,11 +32,44 @@ class DiagnosticLog {
     caseSensitive: false,
   );
 
+  static final RegExp _urlWithHost = RegExp(
+    r'(https?://)([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})(:\d+)?',
+    caseSensitive: false,
+  );
+
+  static final Set<String> _safeExportHosts = <String>{
+    for (final p in kSitePresets)
+      if (Uri.tryParse(p.baseUrl)?.host.isNotEmpty ?? false)
+        Uri.parse(p.baseUrl).host.toLowerCase(),
+    'github.com',
+    'api.github.com',
+    'dns.google',
+    'cloudflare-dns.com',
+    '1.1.1.1',
+    'saucenao.com',
+    'iqdb.org',
+    'api.trace.moe',
+  };
+
   /// 脱敏诊断文本中的敏感凭据与 Cookie，防止导出日志时泄露 API Key 等机密。
   static String redact(String text) => text
       .replaceAllMapped(_sensitiveQueryParam, (m) => '${m.group(1)}[REDACTED]')
       .replaceAllMapped(_sensitiveHeader, (m) => '${m.group(1)}[REDACTED]')
       .replaceAllMapped(_sensitiveCookieValue, (m) => '${m.group(1)}[REDACTED]');
+
+  /// 导出给公开 Issue 前脱敏非预设第三方站点域名，保护用户隐私并避免无关域名污染仓库。
+  static String redactThirdPartyHosts(String text) =>
+      text.replaceAllMapped(_urlWithHost, (m) {
+        final scheme = m.group(1) ?? 'https://';
+        final host = (m.group(2) ?? '').toLowerCase();
+        final port = m.group(3) ?? '';
+        if (_safeExportHosts.contains(host) ||
+            host == 'localhost' ||
+            host.endsWith('.local')) {
+          return '$scheme$host$port';
+        }
+        return '$scheme[custom-host]$port';
+      });
 
   static void record(Object error, [StackTrace? stackTrace]) {
     final now = DateTime.now();
@@ -62,7 +97,7 @@ class DiagnosticLog {
     buffer.writeln('entries: ${_entries.length}');
     buffer.writeln('-' * 40);
     for (final entry in _entries) {
-      buffer.writeln(entry.text);
+      buffer.writeln(redactThirdPartyHosts(entry.text));
     }
     return buffer.toString();
   }

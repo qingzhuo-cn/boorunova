@@ -7,7 +7,6 @@ import 'package:boorunova/data/repository/server/entity/server.dart';
 import 'package:boorunova/data/repository/server/server_pins_repo.dart';
 import 'package:boorunova/data/repository/server/source_pack_codec.dart';
 import 'package:boorunova/data/repository/server/user_server_repo.dart';
-import 'package:boorunova/foundation/entitlement/entitlement_spi.dart';
 import 'package:boorunova/foundation/network/cloudflare.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:boorunova/presentation/provider/app_settings.dart';
@@ -19,6 +18,7 @@ import 'package:boorunova/presentation/screens/server/server_grouping.dart';
 import 'package:boorunova/presentation/screens/server/server_health_summary.dart';
 import 'package:boorunova/presentation/screens/server/source_pack_sheet.dart';
 import 'package:boorunova/presentation/screens/settings/cloudflare_verification_dialog.dart';
+import 'package:boorunova/presentation/widgets/common/incoming_intent_coordinator.dart';
 import 'package:boorunova/presentation/widgets/common/server_favicon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -46,13 +46,27 @@ class _ServerPageState extends ConsumerState<ServerPage> {
 
   bool _selectionMode = false;
   final Set<String> _selectedServers = <String>{};
-  SourcePack? _clipboardDetectedPack;
+  String? _clipboardDetectedCode;
   int _clipboardNewCount = 0;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _probeClipboardCode());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_consumePendingImport()) {
+        _probeClipboardCode();
+      }
+    });
+  }
+
+  bool _consumePendingImport() {
+    if (!mounted) return false;
+    final pending = ref.read(pendingSourcePackImportProvider);
+    if (pending == null || pending.trim().isEmpty) return false;
+    ref.read(pendingSourcePackImportProvider.notifier).state = null;
+    final servers = ref.read(userServerRepoProvider).getAll();
+    showSourcePackSheet(context, servers, initialRawInput: pending);
+    return true;
   }
 
   Future<void> _probeClipboardCode() async {
@@ -73,7 +87,7 @@ class _ServerPageState extends ConsumerState<ServerPage> {
           .length;
       if (newCount > 0) {
         setState(() {
-          _clipboardDetectedPack = pack;
+          _clipboardDetectedCode = code;
           _clipboardNewCount = newCount;
         });
       }
@@ -81,27 +95,22 @@ class _ServerPageState extends ConsumerState<ServerPage> {
   }
 
   Future<void> _acceptClipboardPack() async {
-    final pack = _clipboardDetectedPack;
-    if (pack == null) return;
-    setState(() => _clipboardDetectedPack = null);
-    final quotas = ref.read(entitlementQuotasProvider);
-    final res = await ref.read(userServerRepoProvider).importSourcePack(
-          pack,
-          maxRegularServers: quotas.maxRegularSites,
-          maxStreamingServers: quotas.maxStreamingSites,
-        );
+    final code = _clipboardDetectedCode;
+    if (code == null) return;
+    setState(() => _clipboardDetectedCode = null);
     if (!mounted) return;
-    ref.invalidate(userServerRepoProvider);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          T.sourcePackImportResult(
-            res.addedCount,
-            res.skippedCount,
-            res.quotaCappedCount,
-          ),
-        ),
-      ),
+    final servers = ref.read(userServerRepoProvider).getAll();
+    await showSourcePackSheet(context, servers, initialRawInput: code);
+  }
+
+  Future<void> _pasteQuickImport(List<BooruServer> servers) async {
+    final data = await Clipboard.getData('text/plain');
+    final text = data?.text?.trim();
+    if (!mounted) return;
+    await showSourcePackSheet(
+      context,
+      servers,
+      initialRawInput: (text != null && text.isNotEmpty) ? text : null,
     );
   }
 
@@ -113,6 +122,12 @@ class _ServerPageState extends ConsumerState<ServerPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(pendingSourcePackImportProvider, (_, next) {
+      if (next == null || next.trim().isEmpty) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _consumePendingImport();
+      });
+    });
     final repo = ref.watch(userServerRepoProvider);
     final servers = repo.getAll();
     final theme = Theme.of(context);
@@ -190,6 +205,11 @@ class _ServerPageState extends ConsumerState<ServerPage> {
                     }),
                   ),
                 // 一次检查全部站点（OPT §5.4 健康面板）
+                IconButton(
+                  icon: const Icon(Icons.content_paste_go_outlined),
+                  tooltip: T.serverPasteQuickAction,
+                  onPressed: () => _pasteQuickImport(servers),
+                ),
                 IconButton(
                   icon: const Icon(Icons.hub_outlined),
                   tooltip: T.sourcePackTitle,
@@ -278,7 +298,7 @@ class _ServerPageState extends ConsumerState<ServerPage> {
               key: ValueKey('server_list_${servers.length}'),
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
-                if (_clipboardDetectedPack != null)
+                if (_clipboardDetectedCode != null)
                   Card(
                     margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                     color: theme.colorScheme.secondaryContainer,
@@ -307,7 +327,7 @@ class _ServerPageState extends ConsumerState<ServerPage> {
                           IconButton(
                             icon: const Icon(Icons.close, size: 18),
                             onPressed: () => setState(
-                                () => _clipboardDetectedPack = null),
+                                () => _clipboardDetectedCode = null),
                           ),
                         ],
                       ),

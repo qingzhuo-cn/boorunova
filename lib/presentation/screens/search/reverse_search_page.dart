@@ -6,12 +6,15 @@ import 'dart:typed_data';
 
 import 'package:boorunova/boorus/engine/booru_link_matcher.dart';
 import 'package:boorunova/boorus/engine/booru_repository.dart';
+import 'package:boorunova/boorus/engine/booru_type.dart';
 import 'package:boorunova/boorus/engine/registry.dart';
 import 'package:boorunova/boorus/engine/single_post_lookup.dart';
 import 'package:boorunova/data/repository/search_reverse/reverse_search_key_store.dart';
 import 'package:boorunova/data/repository/search_reverse/reverse_search_models.dart';
 import 'package:boorunova/data/repository/search_reverse/reverse_search_service.dart';
+import 'package:boorunova/data/repository/server/entity/server.dart';
 import 'package:boorunova/data/repository/server/user_server_repo.dart';
+import 'package:boorunova/foundation/entitlement/entitlement_gate.dart';
 import 'package:boorunova/foundation/network/cloudflare.dart';
 import 'package:boorunova/foundation/util/reverse_search_upload.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
@@ -74,6 +77,16 @@ class _ReverseSearchPageState extends ConsumerState<ReverseSearchPage> {
   }
 
   Future<void> _bootstrapInitialSource() async {
+    // SauceNAO 官方限制匿名 JSON API：若未配置个人免费 Key，自动切到免 Key 即用的 IQDB
+    if (_engine == ReverseSearchEngine.saucenao) {
+      try {
+        final key = await ref.read(reverseSearchKeyStoreProvider).readSauceNaoKey();
+        if ((key == null || key.trim().isEmpty) && mounted) {
+          setState(() => _engine = ReverseSearchEngine.iqdb);
+        }
+      } catch (_) {}
+    }
+
     if (widget.initialImagePath != null &&
         widget.initialImagePath!.trim().isNotEmpty) {
       final file = File(widget.initialImagePath!.trim());
@@ -155,6 +168,13 @@ class _ReverseSearchPageState extends ConsumerState<ReverseSearchPage> {
     }
     if (source == null) return;
 
+    // IQDB / Trace.moe 直接使用第三方免费端，不扣减配额，防止新人找源撞付费墙
+    final allowed = await EntitlementGate.checkReverseSearch(
+      context,
+      consumesQuota: _engine == ReverseSearchEngine.saucenao,
+    );
+    if (!allowed || !mounted) return;
+
     _cancelToken?.cancel('new search');
     final token = CancelToken();
     _cancelToken = token;
@@ -178,8 +198,14 @@ class _ReverseSearchPageState extends ConsumerState<ReverseSearchPage> {
       });
     } catch (e) {
       if (!mounted || token.isCancelled) return;
+      final friendly = (_engine == ReverseSearchEngine.saucenao &&
+              (e is DioException && e.response?.statusCode == 403 ||
+                  e.toString().toLowerCase().contains('anonymous') ||
+                  e.toString().toLowerCase().contains('api key')))
+          ? T.reverseSearchSauceNaoKeyRequired
+          : e;
       setState(() {
-        _error = e;
+        _error = friendly;
         _searching = false;
       });
     }
@@ -269,6 +295,37 @@ class _ReverseSearchPageState extends ConsumerState<ReverseSearchPage> {
     } finally {
       if (mounted) setState(() => _openingPost = false);
     }
+  }
+
+  Future<void> _addSiteFromTarget(BooruDeepLinkTarget target) async {
+    final repo = ref.read(userServerRepoProvider);
+    final rootUrl = BooruRegistry.normalizeRootBaseUrl(target.baseUrl);
+    final host = Uri.tryParse(rootUrl)?.host ?? rootUrl;
+    final isStreaming = target.inferredType == BooruType.kvs;
+    if (!UserServerRepo.isBuiltInPresetUrl(rootUrl)) {
+      final allowed = await EntitlementGate.checkAddCustomSite(
+        context,
+        isStreaming: isStreaming,
+        currentCustomCount: isStreaming
+            ? repo.countCustomStreamingServers()
+            : repo.countCustomRegularServers(),
+      );
+      if (!allowed || !mounted) return;
+    }
+    final registry = ref.read(booruRegistryProvider);
+    final probed = await registry.probeDetailed(rootUrl);
+    final resolvedType = probed?.type ?? target.inferredType;
+    final server = BooruServer.create(
+      name: host,
+      baseUrl: rootUrl,
+      type: resolvedType,
+    );
+    await repo.saveImported(server);
+    if (!mounted) return;
+    ref.invalidate(userServerRepoProvider);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(T.reverseSearchSiteAdded(host))),
+    );
   }
 
   Future<void> _openExternal(String rawUrl) async {
@@ -436,19 +493,32 @@ class _ReverseSearchPageState extends ConsumerState<ReverseSearchPage> {
                                   for (final u in m.externalUrls) {
                                     final parsed = Uri.tryParse(u);
                                     if (parsed == null) continue;
-                                    final hit =
-                                        matchBooruPostUrl(parsed, servers);
+                                    final hit = matchBooruPostUrlWithHeuristic(
+                                      parsed,
+                                      servers,
+                                    );
                                     if (hit != null) {
                                       deepTarget = hit;
                                       break;
                                     }
                                   }
+                                  final canQuickAdd = deepTarget != null &&
+                                      deepTarget.matchedServerId == null;
+                                  final quickAddHost = canQuickAdd
+                                      ? (Uri.tryParse(deepTarget.baseUrl)
+                                              ?.host ??
+                                          deepTarget.baseUrl)
+                                      : null;
                                   return _MatchCard(
                                     match: m,
                                     deepTarget: deepTarget,
                                     onOpenInApp: deepTarget != null
                                         ? () => _openBooruTarget(deepTarget!)
                                         : null,
+                                    onAddSite: canQuickAdd
+                                        ? () => _addSiteFromTarget(deepTarget!)
+                                        : null,
+                                    addSiteHost: quickAddHost,
                                     onOpenExternal: m.externalUrls.isNotEmpty
                                         ? () =>
                                             _openExternal(m.externalUrls.first)
@@ -468,12 +538,16 @@ class _MatchCard extends StatelessWidget {
     required this.match,
     required this.deepTarget,
     required this.onOpenInApp,
+    this.onAddSite,
+    this.addSiteHost,
     required this.onOpenExternal,
   });
 
   final ReverseSearchMatch match;
   final BooruDeepLinkTarget? deepTarget;
   final VoidCallback? onOpenInApp;
+  final VoidCallback? onAddSite;
+  final String? addSiteHost;
   final VoidCallback? onOpenExternal;
 
   @override
@@ -597,6 +671,21 @@ class _MatchCard extends StatelessWidget {
                           icon: const Icon(Icons.open_in_new_rounded, size: 14),
                           label: Text(
                             T.reverseOpenInApp,
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
+                        ),
+                      if (onAddSite != null && addSiteHost != null)
+                        FilledButton.tonalIcon(
+                          style: FilledButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: onAddSite,
+                          icon: const Icon(Icons.add_circle_outline, size: 14),
+                          label: Text(
+                            T.reverseSearchAddSite(addSiteHost!),
                             style: const TextStyle(fontSize: 11.5),
                           ),
                         ),

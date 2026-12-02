@@ -6,6 +6,7 @@ import 'package:boorunova/boorus/engine/booru_type.dart';
 import 'package:boorunova/boorus/hydrus/hydrus_push_service.dart';
 import 'package:boorunova/data/repository/favorites/user_favorite_repo.dart';
 import 'package:boorunova/data/repository/server/user_server_repo.dart';
+import 'package:boorunova/foundation/entitlement/entitlement_gate.dart';
 import 'package:boorunova/foundation/util/image_downloader.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:boorunova/presentation/provider/app_settings.dart';
@@ -233,6 +234,16 @@ Future<void> _download(
   PostSummary post,
   BooruRepository? repository,
 ) async {
+  final isVideoOrGif = isVideoPost(post) ||
+      const <String>{'gif', 'zip', 'mp4', 'webm'}
+          .contains(post.fileExt?.toLowerCase());
+  if (!await EntitlementGate.checkSingleDownload(
+    context,
+    isVideoOrGif: isVideoOrGif,
+  )) {
+    return;
+  }
+  if (!context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
   final settings = ref.read(settingsProvider);
   final prefs = ref.read(userServerRepoProvider).preferencesOf(post.serverId);

@@ -4,13 +4,19 @@
 import 'package:boorunova/boorus/engine/booru_link_matcher.dart';
 import 'package:boorunova/data/repository/search_reverse/reverse_search_models.dart';
 import 'package:boorunova/data/repository/server/entity/server.dart';
+import 'package:boorunova/data/repository/server/source_pack_codec.dart';
 import 'package:boorunova/presentation/provider/android_integrations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// 外部系统分享或深链传入的待导入图源包原始负载，由 `ServerPage` 消费后清空。
+final pendingSourcePackImportProvider = StateProvider<String?>((ref) => null);
 
 /// 外部 Intent 解析后的路由动作类型。
 enum IncomingIntentActionKind {
   reverseSearchImage,
   openBooruPost,
   scanServerUrl,
+  importSourcePack,
   openRoute,
   openFavoritePost,
   switchServer,
@@ -25,6 +31,7 @@ class IncomingIntentAction {
     this.imagePath,
     this.postTarget,
     this.url,
+    this.sourcePackRaw,
     this.routePath,
     this.serverId,
     this.postId,
@@ -49,6 +56,12 @@ class IncomingIntentAction {
       : this._(
           kind: IncomingIntentActionKind.scanServerUrl,
           url: url,
+        );
+
+  const IncomingIntentAction.importSourcePack(String raw)
+      : this._(
+          kind: IncomingIntentActionKind.importSourcePack,
+          sourcePackRaw: raw,
         );
 
   const IncomingIntentAction.openRoute(String routePath)
@@ -85,6 +98,7 @@ class IncomingIntentAction {
   final String? imagePath;
   final BooruDeepLinkTarget? postTarget;
   final String? url;
+  final String? sourcePackRaw;
   final String? routePath;
   final String? serverId;
   final String? postId;
@@ -122,6 +136,17 @@ IncomingIntentAction resolveIncomingIntent(
   final direct = Uri.tryParse(raw);
   if (direct != null && direct.scheme.toLowerCase() == 'boorunova') {
     final host = direct.host.toLowerCase();
+    if (host == 'import') {
+      final code = (direct.queryParameters['code'] ??
+              direct.queryParameters['pack'] ??
+              direct.queryParameters['url'] ??
+              '')
+          .trim();
+      if (code.isNotEmpty) {
+        return IncomingIntentAction.importSourcePack(code);
+      }
+      return const IncomingIntentAction.openRoute('/servers');
+    }
     if (host == 'route') {
       final path = direct.path.trim();
       if (_allowedShortcutRoutes.contains(path)) {
@@ -161,14 +186,21 @@ IncomingIntentAction resolveIncomingIntent(
     if (embedded != null && embedded.isNotEmpty) {
       candidateUri = Uri.tryParse(embedded);
     }
-  } else if (direct != null &&
-      (direct.scheme == 'http' || direct.scheme == 'https') &&
-      direct.host.isNotEmpty) {
-    candidateUri = direct;
   } else {
-    final match = _httpUrlPattern.firstMatch(raw);
-    if (match != null) {
-      candidateUri = Uri.tryParse(match.group(0)!);
+    // 优先提取分享文本中的 BN1$/BN0$ 口令（避免同消息附带的普通网址抢走路由）
+    final shareCode = SourcePackCodec.extractShareCode(raw);
+    if (shareCode != null) {
+      return IncomingIntentAction.importSourcePack(shareCode);
+    }
+    if (direct != null &&
+        (direct.scheme == 'http' || direct.scheme == 'https') &&
+        direct.host.isNotEmpty) {
+      candidateUri = direct;
+    } else {
+      final match = _httpUrlPattern.firstMatch(raw);
+      if (match != null) {
+        candidateUri = Uri.tryParse(match.group(0)!);
+      }
     }
   }
 

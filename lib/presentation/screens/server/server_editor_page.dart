@@ -10,6 +10,7 @@ import 'package:boorunova/boorus/engine/registry.dart';
 import 'package:boorunova/data/repository/server/custom_site_rules_repo.dart';
 import 'package:boorunova/data/repository/server/entity/server.dart';
 import 'package:boorunova/data/repository/server/user_server_repo.dart';
+import 'package:boorunova/foundation/entitlement/entitlement_gate.dart';
 import 'package:boorunova/foundation/network/mirror_failover.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:boorunova/presentation/screens/server/booru_site_template.dart';
@@ -238,6 +239,26 @@ class _ServerEditorPageState extends ConsumerState<ServerEditorPage> {
 
     final name = _nameController.text.trim();
     final baseUrl = _urlController.text.trim();
+
+    if (_selectedType == BooruType.customJson ||
+        _selectedType == BooruType.hydrus) {
+      if (!await EntitlementGate.checkCustomJsonOrHydrus(context)) return;
+      if (!mounted) return;
+    }
+    if (self == null && !UserServerRepo.isBuiltInPresetUrl(baseUrl)) {
+      final isStreaming = _selectedType == BooruType.kvs;
+      final currentCustomCount = isStreaming
+          ? repo.countCustomStreamingServers()
+          : repo.countCustomRegularServers();
+      if (!await EntitlementGate.checkAddCustomSite(
+        context,
+        isStreaming: isStreaming,
+        currentCustomCount: currentCustomCount,
+      )) {
+        return;
+      }
+      if (!mounted) return;
+    }
     final apiKey = _apiKeyController.text.trim().isEmpty
         ? null
         : _apiKeyController.text.trim();

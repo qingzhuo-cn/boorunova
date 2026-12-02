@@ -1749,16 +1749,57 @@ class T {
   // 外部图源包与 BN1$ 防吞评分享口令
   static String get sourcePackTitle =>
       _t('导入与分享图源包', 'Import & share source packs');
-  static String get sourcePackInputLabel =>
-      _t('粘贴订阅链接、JSON 或 BN1\$ 口令', 'Paste subscription URL, JSON, or BN1\$ code');
+  static String get sourcePackInputLabel => _t(
+      '粘贴口令、JSON、书签或含网址的任意文本',
+      'Paste BN1\$ code, JSON, bookmarks, or text with URLs');
   static String get sourcePackInputHint => _t(
-      '支持导入符合 BooruNova Source Spec 格式的配置（网友自制协议兼容源可在 GitHub 或搜索引擎检索：boorunova-sources）',
-      'Paste a BooruNova Source Spec URL, JSON, or BN1\$ code (search GitHub or web for: boorunova-sources)');
-  static String get sourcePackImportAction => _t('一键解析导入', 'Import sources');
+      '支持 BN1\$ 口令、Source Spec JSON、Boorusama/Flexbooru 备份、浏览器书签或整段网页文本自动提取协议',
+      'Supports BN1\$ codes, Source Spec JSON, Boorusama/Flexbooru backups, browser bookmarks, or arbitrary text with gallery URLs');
+  static String get sourcePackImportAction => _t('解析并预览导入', 'Parse & preview');
   static String get sourcePackPasteAndImport =>
-      _t('粘贴剪贴板并导入', 'Paste clipboard & import');
-  static String get sourcePackImportFile =>
-      _t('从 .json 文件导入', 'Import from .json file');
+      _t('粘贴剪贴板并解析', 'Paste clipboard & parse');
+  static String get sourcePackImportFile => _t(
+      '从文件导入（.json / .html / .zip / .txt）',
+      'Import from file (.json / .html / .zip / .txt)');
+  static String get sourcePackCopyWithGuide =>
+      _t('复制口令（附导入指引）', 'Copy code with guide');
+  static String get sourcePackGuideHeader => _t(
+      '复制本段内容后打开 BooruNova「站点管理」即可一键导入：',
+      'Copy this message and open BooruNova > Servers to import:');
+  static String sourcePackPreviewTitle(int count) => _t(
+      '确认导入站点（识别到 $count 个）',
+      'Confirm sources to import ($count found)');
+  static String get sourcePackSelectAll => _t('全选', 'Select all');
+  static String get sourcePackDeselectAll => _t('取消全选', 'Deselect all');
+  static String sourcePackSelectedImport(int count) =>
+      _t('导入已选（$count）', 'Import selected ($count)');
+  static String get sourcePackExportPickerTitle => _t(
+      '选择要分享的站点（默认排除局域网/私有地址）',
+      'Choose sources to share (private/LAN unchecked by default)');
+  static String sourcePackProbingUrls(int count) => _t(
+      '正在并发嗅探 $count 个候选域名协议...',
+      'Probing $count candidate domain(s)...');
+  static String get sourcePackOfflineGuessedBadge =>
+      _t('路径预判（待连通验证）', 'Heuristic (unverified)');
+  static String get sourcePackDapiKeyRequiredBadge =>
+      _t('需配置 API Key', 'API key required');
+  static String get dapiAuthRequiredBanner => _t(
+      '已识别为 DAPI 协议站，但该站要求填写免费 API Key 与 User ID 才能访问接口',
+      'DAPI board detected, but this site requires a free API Key & User ID');
+  static String get dapiOpenKeyPage =>
+      _t('打开该站账号设置页获取 Key', 'Open site account options for Key');
+  static String reverseSearchAddSite(String host) =>
+      _t('收入源库：$host', 'Add $host');
+  static String reverseSearchSiteAdded(String host) =>
+      _t('已将 $host 加入我的站点', 'Added $host to your servers');
+  static String get reverseSearchSauceNaoKeyRequired => _t(
+      'SauceNAO 已限制匿名调用 JSON 接口，请填写免费 API Key 或改用免 Key 的 IQDB',
+      'SauceNAO blocks anonymous API calls. Add a free API key or switch to IQDB.');
+  static String get onboardingImportPack => _t(
+      '已有 BN1\$ 口令 / 书签 / 备份？一键导入',
+      'Have a BN1\$ code, bookmarks, or backup? Import');
+  static String get serverPasteQuickAction =>
+      _t('粘贴口令 / 网址', 'Paste code / URL');
   static String get sourcePackExportSection =>
       _t('分享当前已配置图源（自动剥离账号与密钥）', 'Share configured sources (credentials stripped)');
   static String get sourcePackCopyShareCode =>

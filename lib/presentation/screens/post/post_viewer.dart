@@ -3,10 +3,12 @@
 
 import 'dart:async';
 import 'package:boorunova/boorus/engine/booru_repository.dart';
+import 'package:boorunova/boorus/engine/booru_type.dart';
 import 'package:boorunova/data/repository/favorites/user_favorite_repo.dart';
 import 'package:boorunova/data/repository/history/user_history_repo.dart';
 import 'package:boorunova/data/repository/pool_progress/pool_progress_repo.dart';
 import 'package:boorunova/data/repository/server/user_server_repo.dart';
+import 'package:boorunova/foundation/entitlement/entitlement_gate.dart';
 import 'package:boorunova/foundation/util/image_decode.dart';
 import 'package:boorunova/foundation/util/image_downloader.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
@@ -161,6 +163,19 @@ class _PostViewerState extends ConsumerState<PostViewer>
   VoidCallback? _zoomAnimListener;
 
   static const _dismissThreshold = 140.0; // 超过此位移松手即关闭
+  final Set<String> _checkedStreamingKeys = <String>{};
+
+  Future<void> _enforceStreamingPlayQuota(PostSummary post) async {
+    final server = ref.read(userServerRepoProvider).getById(post.serverId);
+    if (server?.type != BooruType.kvs) return;
+    final key = postKeyOf(post);
+    if (_checkedStreamingKeys.contains(key)) return;
+    _checkedStreamingKeys.add(key);
+    final allowed = await EntitlementGate.checkStreamingSitePlay(context);
+    if (!allowed && mounted) {
+      Navigator.of(context).maybePop();
+    }
+  }
 
   List<PostSummary> _activePosts({required bool watch}) {
     if (!widget.followHomeFeed || widget.posts.isEmpty) return widget.posts;
@@ -216,6 +231,7 @@ class _PostViewerState extends ConsumerState<PostViewer>
       final posts = _activePosts(watch: false);
       unawaited(_preloadAround(_currentIndex));
       _maybeLoadMoreForGallery(_currentIndex, posts.length);
+      unawaited(_enforceStreamingPlayQuota(posts[_currentIndex]));
     });
   }
 
@@ -325,6 +341,7 @@ class _PostViewerState extends ConsumerState<PostViewer>
     _pruneZoomControllers(index);
     _trackHistory(posts[index]);
     _schedulePoolProgressSave(posts[index], index);
+    unawaited(_enforceStreamingPlayQuota(posts[index]));
     unawaited(_preloadAround(index));
     _maybeLoadMoreForGallery(index, posts.length);
   }
@@ -1492,6 +1509,16 @@ class _PostViewerState extends ConsumerState<PostViewer>
 
   Future<void> _download(PostSummary post) async {
     if (_saving) return;
+    final isVideoOrGif = isVideoPost(post) ||
+        const <String>{'gif', 'zip', 'mp4', 'webm'}
+            .contains(post.fileExt?.toLowerCase());
+    if (!await EntitlementGate.checkSingleDownload(
+      context,
+      isVideoOrGif: isVideoOrGif,
+    )) {
+      return;
+    }
+    if (!mounted) return;
     setState(() => _saving = true);
     final settings = ref.read(settingsProvider);
     final prefs = ref.read(userServerRepoProvider).preferencesOf(post.serverId);

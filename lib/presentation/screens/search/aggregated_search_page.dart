@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:boorunova/boorus/engine/booru_repository.dart';
 import 'package:boorunova/data/repository/server/entity/server.dart';
 import 'package:boorunova/data/repository/server/user_server_repo.dart';
+import 'package:boorunova/foundation/entitlement/entitlement_gate.dart';
 import 'package:boorunova/foundation/util/perceptual_hash.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:boorunova/presentation/provider/app_settings.dart';
@@ -135,6 +136,8 @@ class _AggregatedSearchPageState extends ConsumerState<AggregatedSearchPage> {
       });
       return;
     }
+    if (!await EntitlementGate.checkMultiSiteAggregate(context)) return;
+    if (!mounted) return;
     final servers = _selectedServers;
     if (servers.isEmpty) {
       final hasEligible = ref

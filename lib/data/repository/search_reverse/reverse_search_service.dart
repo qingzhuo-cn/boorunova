@@ -87,7 +87,22 @@ class ReverseSearchService {
 
     final raw = resp.data?.toString() ?? '';
     if (raw.trim().isEmpty) return const [];
-    return parseSauceNaoJson(jsonDecode(raw));
+    final decoded = jsonDecode(raw);
+    if (decoded is Map) {
+      final header = decoded['header'];
+      if (header is Map) {
+        final status = header['status'];
+        if (status is num && status < 0) {
+          final msg = header['message']?.toString().trim() ?? '';
+          throw StateError(
+            msg.isNotEmpty
+                ? msg
+                : 'SauceNAO API requires a free personal API key.',
+          );
+        }
+      }
+    }
+    return parseSauceNaoJson(decoded);
   }
 
   Future<List<ReverseSearchMatch>> _searchTraceMoe(

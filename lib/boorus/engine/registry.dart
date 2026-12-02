@@ -206,8 +206,9 @@ class BooruRegistry {
     BooruType.e621: '/posts.json?limit=1',
     BooruType.sankaku: '/post/index.json?limit=1',
     BooruType.zerochan: '/?json=1',
-    BooruType.gelbooruV2: '/index.php?page=dapi&s=post&q=index&json=1&limit=1',
     BooruType.rule34: '/index.php?page=dapi&s=post&q=index&json=1&limit=1',
+    // GelbooruV2Repository 实际请求并解析 XML（不带 json=1），探测口径与解析器严格对齐
+    BooruType.gelbooruV2: '/index.php?page=dapi&s=post&q=index&limit=1',
     BooruType.safebooru: '/index.php?page=dapi&s=post&q=index&json=1&limit=1',
     // paheal 系：图库首页（老分支没有 JSON 接口，用列表页探活）
     BooruType.shimmie2: '/post/list/1',
@@ -225,29 +226,32 @@ class BooruRegistry {
     BooruType.hydrus: '/api_version',
   };
 
+  /// 自动探测顺序：排除已失效的旧版 sankaku 路径，避免误命中/报错。
+  static const List<BooruType> _autoProbeOrder = <BooruType>[
+    BooruType.danbooru,
+    BooruType.moebooru,
+    BooruType.e621,
+    BooruType.zerochan,
+    BooruType.gelbooruV2,
+    BooruType.rule34,
+    BooruType.safebooru,
+    BooruType.shimmie2,
+    BooruType.kvs,
+    BooruType.philomena,
+    BooruType.animePictures,
+    BooruType.szurubooru,
+    BooruType.eshuushuu,
+    BooruType.hydrus,
+  ];
+
   /// 探测时的响应体特征校验：**每个类型要求全部标记都出现**。
-  ///
-  /// 只看状态码会把站点判错：实测 safebooru.org 的 `/?json=1` 返回 200
-  /// （HTML 首页），排在前面的 zerochan 因此会把 safebooru 认成自己。
-  ///
-  /// 标记取自**各自 parser 真正读取的键**，而不是随手挑一个：
-  /// - 单个 `"id"` 太弱——任何 JSON API 都可能有它。此前探测走 JSON 解析、
-  ///   特征永远匹配不上，所以「过弱」没有后果；修好解析后（取原始字符串）
-  ///   弱特征会真的**误认**陌生站点，于是必须收紧（AUDIT M3 的遗留项）。
-  /// - 多个标记是 AND：命中要同时满足，误报面小得多。
   static const _probeSignatures = <BooruType, List<String>>{
-    // danbooru 用 tag_string + preview_file_url（moebooru/sankaku 用 preview_url）
     BooruType.danbooru: ['"tag_string"', '"preview_file_url"'],
-    // moebooru/konachan 的 /post.json
     BooruType.moebooru: ['"preview_url"', '"sample_url"'],
     BooruType.e621: ['"posts"'],
     BooruType.sankaku: ['"file_url"', '"sample_url"', '"preview_url"'],
     BooruType.zerochan: ['"items"'],
-    // 这三个的探测路径带 json=1（与仓库实际请求的形态一致），返回的是
-    // JSON；此前写 '<post'（XML 特征）→ 按类型探测**必然失败**，只靠
-    // scanner 的域名捷径兜底。改用 JSON DAPI 里稳定存在的键。
-    // DAPI 的 JSON 里 preview_url 与 file_url 同时存在
-    BooruType.gelbooruV2: ['"preview_url"', '"file_url"'],
+    BooruType.gelbooruV2: ['<post', 'file_url='],
     BooruType.rule34: ['"preview_url"', '"file_url"'],
     BooruType.safebooru: ['"preview_url"', '"file_url"'],
     BooruType.shimmie2: ['/post/view/'],
@@ -259,28 +263,81 @@ class BooruRegistry {
     BooruType.hydrus: ['"hydrus_version"'],
   };
 
-  Future<BooruType?> probe(String baseUrl, {BooruType? singleType}) async {
-    final url = baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
+  /// 从任意帖子链接、视频链接或纯域名中提纯出根站点 `scheme://host[:port]`。
+  static String normalizeRootBaseUrl(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) return '';
+    final withScheme =
+        trimmed.contains('://') ? trimmed : 'https://$trimmed';
+    final uri = Uri.tryParse(withScheme);
+    if (uri == null || uri.host.isEmpty) {
+      return trimmed.endsWith('/')
+          ? trimmed.substring(0, trimmed.length - 1)
+          : trimmed;
+    }
+    final scheme = uri.scheme.isEmpty ? 'https' : uri.scheme.toLowerCase();
+    final hasCustomPort = uri.hasPort &&
+        !((scheme == 'https' && uri.port == 443) ||
+            (scheme == 'http' && uri.port == 80));
+    return hasCustomPort
+        ? '$scheme://${uri.host}:${uri.port}'
+        : '$scheme://${uri.host}';
+  }
 
-    // 先按域名判：命中的话根本不用发请求（也避免把 safebooru.org 认成 zerochan
-    // ——它的 /?json=1 确实返回 200，只看状态码必然误判）。
+  /// 判断响应是否为 DAPI 站点的「匿名缺少 API Key / User ID」认证提示（常返回 HTTP 200 或 401）。
+  static bool isDapiAuthRequiredResponse(
+    int statusCode,
+    String body,
+    BooruType type,
+  ) {
+    if (type != BooruType.gelbooruV2 &&
+        type != BooruType.rule34 &&
+        type != BooruType.safebooru) {
+      return false;
+    }
+    if (statusCode != 200 && statusCode != 401 && statusCode != 403) {
+      return false;
+    }
+    final lower = body.toLowerCase();
+    if (lower.contains('missing authentication')) return true;
+    return lower.contains('authentication failed') &&
+        (lower.contains('api-key') ||
+            lower.contains('api_key') ||
+            lower.contains('user-id') ||
+            lower.contains('user_id'));
+  }
+
+  Future<BooruType?> probe(String baseUrl, {BooruType? singleType}) async {
+    final outcome = await probeDetailed(baseUrl, singleType: singleType);
+    return outcome?.type;
+  }
+
+  /// 详细探测：支持输入任意帖子链接自动提纯根域名，并返回是否需要配置 DAPI API Key。
+  Future<SiteProbeOutcome?> probeDetailed(
+    String rawUrl, {
+    BooruType? singleType,
+  }) async {
+    final url = normalizeRootBaseUrl(rawUrl);
+    if (url.isEmpty) return null;
+
     if (singleType == null) {
       final byDomain = scanner(url);
-      if (byDomain != null) return byDomain;
+      if (byDomain != null) {
+        return SiteProbeOutcome(
+          type: byDomain,
+          normalizedBaseUrl: url,
+        );
+      }
     }
 
-    final types = singleType != null
-        ? [singleType]
-        : _probePaths.keys.toList(growable: false);
+    final types = singleType != null ? [singleType] : _autoProbeOrder;
 
     final dio = DioFactory.createProbe();
     try {
-      // 并发**发起**、按优先级**收割**：
-      // - 并发发起：最坏耗时是「最慢的一条」，而不是十条之和；
-      // - 按序收割：第 k 条命中就返回，并在 finally 中关闭 Dio 取消其余在途探测。
-      final pending = [for (final type in types) _matches(dio, url, type)];
+      final pending = [for (final type in types) _probeSingle(dio, url, type)];
       for (var i = 0; i < types.length; i++) {
-        if (await pending[i]) return types[i];
+        final hit = await pending[i];
+        if (hit != null) return hit;
       }
       return null;
     } finally {
@@ -288,47 +345,53 @@ class BooruRegistry {
     }
   }
 
-  /// 单条探测：GET 该类型的探测路径，再用 [matchesProbeResponse] 判定。
-  ///
-  /// **必须用 ResponseType.plain**：特征串是形如 `"preview_url"` 的**带引号** JSON
-  /// 键。用默认的 JSON 解析时 dio 会把响应解成 Map/List，`toString()` 出来的
-  /// 是 `{preview_url: x}` —— 引号没了，特征永远匹配不上，于是「按类型探测」
-  /// 对**所有** JSON 引擎静默失效（只有域名捷径还在兜底，自建站必判不出来）。
-  /// 纯函数单测喂的是原始字符串，所以这个坑一直没被现有的探测测试发现。
-  Future<bool> _matches(Dio dio, String url, BooruType type) async {
+  Future<SiteProbeOutcome?> _probeSingle(
+    Dio dio,
+    String url,
+    BooruType type,
+  ) async {
     final path = _probePaths[type];
-    if (path == null) return false;
+    if (path == null) return null;
     try {
       final defaultHeaders = get(type)?.booru.defaultHeaders;
       final response = await dio.get(
         '$url$path',
         options: Options(
           responseType: ResponseType.plain,
+          // 允许收到 401/403 正文以便识别 DAPI Missing authentication
+          validateStatus: (status) => status != null && status < 500,
           headers: defaultHeaders != null && defaultHeaders.isNotEmpty
               ? defaultHeaders
               : null,
         ),
       );
-      return matchesProbeResponse(
-        response.statusCode ?? 0,
-        response.data?.toString() ?? '',
-        type,
+      final status = response.statusCode ?? 0;
+      final body = response.data?.toString() ?? '';
+      if (!matchesProbeResponse(status, body, type)) return null;
+      return SiteProbeOutcome(
+        type: type,
+        normalizedBaseUrl: url,
+        requiresApiKey: isDapiAuthRequiredResponse(status, body, type),
       );
     } catch (_) {
-      // 连接失败 / 超时 = 不匹配，不中断其余并发探测
-      return false;
+      return null;
     }
   }
 
-  /// 纯函数：状态码 + 响应体特征 → 是否算命中。抽出来是为了能单测
-  /// （探测逻辑里有域名顺序陷阱，靠真机试错代价太高）。
+  /// 纯函数：状态码 + 响应体特征 → 是否算命中。
   static bool matchesProbeResponse(int statusCode, String body, BooruType type) {
+    if (isDapiAuthRequiredResponse(statusCode, body, type)) return true;
     if (statusCode != 200) return false;
     final markers = _probeSignatures[type];
     if (markers == null) return true;
-    // AND：全部标记都要出现。任一缺失就当没命中——宁可让用户手选类型，
-    // 也不要把陌生站点认成某个引擎（认错了后续请求全会打错端点）。
-    return markers.every(body.contains);
+    if (markers.every(body.contains)) return true;
+    // gelbooruV2 兼容 JSON DAPI 响应形态
+    if (type == BooruType.gelbooruV2 &&
+        body.contains('"preview_url"') &&
+        body.contains('"file_url"')) {
+      return true;
+    }
+    return false;
   }
 
   BooruType? scanner(String url) {
@@ -467,4 +530,17 @@ class BooruRegistry {
     );
     return engine.repositoryFactory(dio, serverId: serverId);
   }
+}
+
+/// 站点协议探测结果（含提纯后的根域名与 DAPI 匿名密钥要求标记）。
+class SiteProbeOutcome {
+  const SiteProbeOutcome({
+    required this.type,
+    required this.normalizedBaseUrl,
+    this.requiresApiKey = false,
+  });
+
+  final BooruType type;
+  final String normalizedBaseUrl;
+  final bool requiresApiKey;
 }

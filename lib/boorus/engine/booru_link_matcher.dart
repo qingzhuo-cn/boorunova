@@ -67,6 +67,85 @@ BooruDeepLinkTarget? matchBooruPostUrl(
   );
 }
 
+/// 纯 URL 路径骨架协议推断（零敏感域名硬编码）：
+/// 用于以图搜源结果一键收站、以及用户尚未配置代理时的离线书签/文本候选站点预判。
+BooruType? inferBooruTypeFromUrlPath(Uri uri) {
+  final scheme = uri.scheme.toLowerCase();
+  if (scheme != 'http' && scheme != 'https') return null;
+  if (uri.host.isEmpty) return null;
+
+  final path = uri.path.toLowerCase();
+  final segs = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+  final page = (uri.queryParameters['page'] ?? '').toLowerCase();
+
+  if (page == 'dapi' ||
+      (path.endsWith('index.php') && (page == 'post' || page == 'pool'))) {
+    return BooruType.gelbooruV2;
+  }
+  if (segs.length >= 3 &&
+      segs[0].toLowerCase() == 'post' &&
+      segs[1].toLowerCase() == 'show' &&
+      RegExp(r'^\d+$').hasMatch(segs[2])) {
+    return BooruType.moebooru;
+  }
+  if (segs.length >= 2 &&
+      segs[0].toLowerCase() == 'post' &&
+      (segs[1].toLowerCase() == 'view' || segs[1].toLowerCase() == 'list')) {
+    return BooruType.shimmie2;
+  }
+  if ((segs.length >= 2 &&
+          (segs[0].toLowerCase() == 'videos' ||
+              segs[0].toLowerCase() == 'video') &&
+          RegExp(r'^\d+$').hasMatch(segs[1])) ||
+      path.contains('/latest-updates/')) {
+    return BooruType.kvs;
+  }
+  if (segs.length >= 2 &&
+      segs[0].toLowerCase() == 'posts' &&
+      RegExp(r'^\d+$').hasMatch(segs[1])) {
+    return BooruType.danbooru;
+  }
+  if (segs.length >= 2 &&
+      segs[0].toLowerCase() == 'images' &&
+      RegExp(r'^\d+$').hasMatch(segs[1])) {
+    return BooruType.philomena;
+  }
+  if (segs.length >= 2 &&
+      segs[0].toLowerCase() == 'image' &&
+      RegExp(r'^\d+$').hasMatch(segs[1])) {
+    return BooruType.eshuushuu;
+  }
+  if (segs.length >= 2 &&
+      segs[0].toLowerCase() == 'post' &&
+      RegExp(r'^\d+$').hasMatch(segs[1])) {
+    return BooruType.szurubooru;
+  }
+  return null;
+}
+
+/// 带路径骨架兜底的帖子链接解析：优先走 [matchBooruPostUrl]，未命中已知站点时按路径骨架推断。
+BooruDeepLinkTarget? matchBooruPostUrlWithHeuristic(
+  Uri uri,
+  List<BooruServer> configuredServers,
+) {
+  final exact = matchBooruPostUrl(uri, configuredServers);
+  if (exact != null) return exact;
+  final heuristicType = inferBooruTypeFromUrlPath(uri);
+  if (heuristicType == null) return null;
+  final postId = _extractPostId(uri, heuristicType);
+  if (postId == null || postId.isEmpty) return null;
+  final baseUrl = uri.hasPort
+      ? '${uri.scheme}://${uri.host}:${uri.port}'
+      : '${uri.scheme}://${uri.host}';
+  return BooruDeepLinkTarget(
+    inferredType: heuristicType,
+    matchedServerId: null,
+    baseUrl: baseUrl,
+    postId: postId,
+    originalUrl: uri.toString(),
+  );
+}
+
 String? _extractPostId(Uri uri, BooruType type) {
   final segs = uri.pathSegments.where((s) => s.isNotEmpty).toList();
 

@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:boorunova/boorus/engine/booru_repository.dart';
+import 'package:boorunova/foundation/entitlement/entitlement_gate.dart';
 import 'package:boorunova/foundation/network/dio_factory.dart';
 import 'package:boorunova/foundation/util/ugoira_decoder.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
@@ -324,6 +325,8 @@ class _UgoiraPlayerState extends ConsumerState<UgoiraPlayer> {
 
   Future<void> _exportAnimatedGif() async {
     if (_frames.isEmpty || _exportingGif) return;
+    if (!await EntitlementGate.checkVideoOrGifDownload(context)) return;
+    if (!mounted) return;
     setState(() => _exportingGif = true);
     final messenger = ScaffoldMessenger.of(context);
     File? tmp;

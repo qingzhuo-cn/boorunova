@@ -7,6 +7,7 @@ import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:boorunova/presentation/provider/app_settings.dart';
 import 'package:boorunova/presentation/provider/onboarding_state.dart';
 import 'package:boorunova/presentation/screens/server/booru_site_template.dart';
+import 'package:boorunova/presentation/screens/server/source_pack_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -185,6 +186,15 @@ class OnboardingPage extends ConsumerWidget {
             icon: const Icon(Icons.add),
             label: Text(T.addServer),
           ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => showSourcePackSheet(
+              context,
+              ref.read(userServerRepoProvider).getAll(),
+            ),
+            icon: const Icon(Icons.hub_outlined, size: 18),
+            label: Text(T.onboardingImportPack),
+          ),
         ],
       );
     }
@@ -216,6 +226,15 @@ class OnboardingPage extends ConsumerWidget {
               );
             },
           ),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () => showSourcePackSheet(
+            context,
+            ref.read(userServerRepoProvider).getAll(),
+          ),
+          icon: const Icon(Icons.hub_outlined, size: 18),
+          label: Text(T.onboardingImportPack),
         ),
         const SizedBox(height: 8),
         Row(

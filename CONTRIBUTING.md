@@ -1,59 +1,35 @@
 # Contributing to BooruNova
 
-感谢你愿意为 BooruNova 贡献！/ Thanks for contributing to BooruNova!
+Thank you for your interest in **BooruNova**!
 
-应用以普通免费 APK 发布，全部功能由用户设置控制；贡献无需接入商店或订阅流程。
+## Reporting Issues & Suggesting Features
 
-## 报告问题 / Reporting Issues
+We warmly welcome bug reports, compatibility notes for open booru protocols, localization fixes, and feature ideas via **GitHub Issues** and **GitHub Discussions**.
 
-提交 issue 时请包含：
+When filing a bug report:
+- Please attach diagnostics exported from **Settings → Export Diagnostics** (API keys, cookies, and custom third-party hostnames are automatically redacted).
+- Please keep public issues and discussions focused on software engineering, open protocols, and general-audience study sites.
 
-- 复现步骤（越具体越好）
-- 涉及的站点/引擎（如 Danbooru、e621、Rule34…）
-- 应用版本号（设置 → 关于）
-- 设备型号与 Android 版本
+## Code Contributions & Dual-Licensing Policy
 
-## 贡献代码 / Contributing Code
+BooruNova follows an **Open-Core** model:
+- The public repository is licensed under **GNU AGPL-3.0-or-later**.
+- Official prebuilt releases distributed by the project maintainer may bundle optional proprietary productivity extensions under a separate commercial license.
 
-1. **Fork** 仓库，基于 `main` 新建分支
-2. 改动前先跑基线验证：
+To keep copyright ownership clear and legally sound for both the AGPL community edition and official releases:
+1. By submitting a Pull Request to this repository, you confirm that the contribution is your original work and grant the project copyright holder (`qingzhuo-cn`) a perpetual, worldwide, non-exclusive, royalty-free, irrevocable license to use, modify, redistribute, and re-license your contribution under both **GNU AGPL-3.0-or-later** and any official BooruNova commercial release license.
+2. If you prefer not to grant this dual-licensing permission, please open an **Issue** describing the bug or feature instead of a Pull Request so the maintainer can implement the fix independently.
 
-   ```bash
-   flutter pub get
-   flutter analyze          # 必须 0 issue
-   flutter test             # 必须全绿
-   ```
+---
 
-3. 新增引擎时，遵循现有结构：
+# 参与贡献说明（中文）
 
-   - 继承 `BaseBooruRepository`（`lib/boorus/engine/base_booru_repository.dart`）
-   - 在 `lib/boorus/engine/registry.dart` 注册
-   - 为 parser 补 fixture 驱动的单测（`test/boorus/`）
+欢迎通过 **GitHub Issues** 与 **Discussions** 反馈 Bug、提出功能建议或分享本地化改进。
 
-4. 提交信息用 `type(scope): 描述` 格式（参考已有提交历史）
-5. 推分支并发起 Pull Request
+## 代码提交与版权授权说明
 
-## 提交规范 / Commit Conventions
+BooruNova 采用 **Open-Core（开源核心）** 模式：本仓库代码基于 **GNU AGPL-3.0-or-later** 开源，而官方发布的正式安装包会额外集成独立维护的可选本地效率扩展。
 
-| 类型 | 用途 |
-|------|------|
-| `feat` | 新功能 |
-| `fix` | 修复 bug |
-| `perf` | 性能优化 |
-| `refactor` | 重构（无行为变化） |
-| `docs` | 文档 |
-| `chore` | 构建/版本号等杂项 |
-
-## 行为准则 / Code of Conduct
-
-保持友善与专业。请勿提交侵犯版权的图片资源或任何恶意代码。
-
-## 许可 / License
-
-BooruNova 以 **GNU AGPL-3.0**（`LICENSE`）发布。提交 Pull Request 即表示你同意
-以同一协议授权你的贡献——不需要签署单独的 CLA，但请注意 AGPL 是强 copyleft：
-任何分发出去的衍生版本都必须保持开源，并提供完整的对应源代码。
-
-Contributions are licensed under the **GNU AGPL-3.0** (see `LICENSE`). By opening
-a pull request you agree to license your contribution under the same terms.
-No separate CLA is required.
+为保障开源版与官方发行版的著作权清晰合规：
+1. 向本仓库提交 Pull Request 即表示您确认提交内容为原创，并授予项目著作权人（`qingzhuo-cn`）永久、全球、免费、不可撤销的许可，允许将您的修改同时用于 **GNU AGPL-3.0-or-later** 开源版及官方发行版本。
+2. 如您不愿授予上述双重许可，欢迎直接提交 **Issue** 描述问题或复现步骤，由作者独立完成修复与重构。

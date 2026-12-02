@@ -196,6 +196,12 @@ class _BooruNovaState extends ConsumerState<BooruNova>
         if (url != null && url.isNotEmpty) {
           unawaited(router.push('/servers/scan', extra: {'initialUrl': url}));
         }
+      case IncomingIntentActionKind.importSourcePack:
+        final rawPack = action.sourcePackRaw;
+        if (rawPack != null && rawPack.isNotEmpty) {
+          ref.read(pendingSourcePackImportProvider.notifier).state = rawPack;
+          unawaited(router.push('/servers'));
+        }
       case IncomingIntentActionKind.openRoute:
         final route = action.routePath;
         if (route != null && route.isNotEmpty) {

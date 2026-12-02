@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:boorunova/boorus/engine/booru_type.dart';
+import 'package:boorunova/boorus/engine/site_presets.dart';
 import 'package:boorunova/data/repository/server/credential_store.dart';
 import 'package:boorunova/data/repository/server/entity/server.dart';
 import 'package:boorunova/data/repository/server/entity/server_preferences.dart';
@@ -358,9 +359,28 @@ class UserServerRepo {
     await save(server);
   }
 
+  /// 判断某个地址是否属于出厂自带的 8 个全年龄预设站点（不占用免费自定义站名额）。
+  static bool isBuiltInPresetUrl(String rawUrl) {
+    final norm = _normServerUrl(rawUrl);
+    for (final preset in kSitePresets) {
+      if (_normServerUrl(preset.baseUrl) == norm) return true;
+    }
+    return false;
+  }
+
+  /// 统计当前已保存的「非出厂预设」自定义常规图站数量。
+  int countCustomRegularServers() => getAll()
+      .where((s) => s.type != BooruType.kvs && !isBuiltInPresetUrl(s.baseUrl))
+      .length;
+
+  /// 统计当前已保存的流媒体协议站点数量。
+  int countCustomStreamingServers() =>
+      getAll().where((s) => s.type == BooruType.kvs).length;
+
   /// 批量导入外部图源包（按规范化 `baseUrl` 去重，且支持档位站点数上限保护）。
   ///
   /// 走 [saveImported]：绝不触碰或清空已存在站点的安全存储凭据。
+  /// 出厂 8 个全年龄预设站点不占用自定义常规站上限名额。
   Future<SourceImportResult> importSourcePack(
     SourcePack pack, {
     int? maxRegularServers,
@@ -370,8 +390,8 @@ class UserServerRepo {
     final existingUrls = <String>{
       for (final s in existing) _normServerUrl(s.baseUrl),
     };
-    var regularCount = existing.where((s) => s.type != BooruType.kvs).length;
-    var streamingCount = existing.where((s) => s.type == BooruType.kvs).length;
+    var regularCount = countCustomRegularServers();
+    var streamingCount = countCustomStreamingServers();
 
     var added = 0;
     var skipped = 0;
@@ -384,6 +404,7 @@ class UserServerRepo {
         continue;
       }
       final isStreaming = entry.type == BooruType.kvs;
+      final isPreset = !isStreaming && isBuiltInPresetUrl(entry.baseUrl);
       if (isStreaming &&
           maxStreamingServers != null &&
           streamingCount >= maxStreamingServers) {
@@ -391,6 +412,7 @@ class UserServerRepo {
         continue;
       }
       if (!isStreaming &&
+          !isPreset &&
           maxRegularServers != null &&
           regularCount >= maxRegularServers) {
         capped++;
@@ -401,7 +423,7 @@ class UserServerRepo {
       existingUrls.add(norm);
       if (isStreaming) {
         streamingCount++;
-      } else {
+      } else if (!isPreset) {
         regularCount++;
       }
       added++;

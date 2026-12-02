@@ -3,6 +3,7 @@
 
 import 'package:boorunova/boorus/engine/booru_repository.dart';
 import 'package:boorunova/data/repository/server/user_server_repo.dart';
+import 'package:boorunova/foundation/entitlement/entitlement_gate.dart';
 import 'package:boorunova/foundation/network/download_network_policy.dart';
 import 'package:boorunova/foundation/util/batch_ops.dart';
 import 'package:boorunova/foundation/util/download_orchestrator.dart';
@@ -28,6 +29,20 @@ Future<void> downloadPostsBatch({
   required List<PostSummary> posts,
 }) async {
   if (posts.isEmpty) return;
+  final hasVideoOrGif = posts.any(
+    (p) =>
+        isVideoPost(p) ||
+        const <String>{'gif', 'zip', 'mp4', 'webm'}
+            .contains(p.fileExt?.toLowerCase()),
+  );
+  if (!await EntitlementGate.checkBatchDownload(
+    context,
+    itemCount: posts.length,
+    hasVideoOrGif: hasVideoOrGif,
+  )) {
+    return;
+  }
+  if (!context.mounted) return;
   if (ref.read(batchDownloadControlProvider).active) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(T.batchDownloadRunning)),
@@ -98,7 +113,9 @@ Future<void> downloadPostsBatch({
     result = await DownloadOrchestrator.runPendingItems(
       items: pendingItems,
       downloadPath: settings.downloadPath,
-      concurrency: settings.downloadConcurrency,
+      concurrency: EntitlementGate.effectiveBatchThreads(
+        settings.downloadConcurrency,
+      ),
       serverRepo: serverRepo,
       defaultFilenameTemplate: settings.downloadFilenameTemplate,
       defaultTagSidecar: settings.downloadTagSidecar,

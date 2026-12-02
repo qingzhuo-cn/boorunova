@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ServerScanPage extends ConsumerStatefulWidget {
   const ServerScanPage({super.key, this.initialUrl = ''});
@@ -25,6 +26,7 @@ class _ServerScanPageState extends ConsumerState<ServerScanPage> {
   bool _done = false;
   bool _cancelRequested = false;
   BooruType? _result;
+  bool _requiresApiKey = false;
 
   @override
   void initState() {
@@ -42,70 +44,68 @@ class _ServerScanPageState extends ConsumerState<ServerScanPage> {
   }
 
   Future<void> _startScan() async {
-    // 防并发开始：探测是长跑（单引擎最坏 15s 超时）。此前没有这道闸门，
-    // 而「取消」又会立刻把 _scanning 置回 false 让按钮重新可点，于是上一轮
-    // 还在后台跑、下一轮已经启动，两个扫描并发写 _logs/_result。
     if (_scanning) return;
 
-    final url = _urlController.text.trim();
-    if (url.isEmpty) {
+    final raw = _urlController.text.trim();
+    if (raw.isEmpty) {
       _addLog(T.probeInputHint, LogType.info);
       return;
+    }
+
+    final url = BooruRegistry.normalizeRootBaseUrl(raw);
+    if (url.isNotEmpty && url != raw) {
+      _urlController.text = url;
     }
 
     setState(() {
       _scanning = true;
       _done = false;
       _result = null;
+      _requiresApiKey = false;
       _cancelRequested = false;
       _logs.clear();
     });
 
     final registry = ref.read(booruRegistryProvider);
-    final engines = registry.registeredTypes;
     _addLog('> scan start: $url', LogType.header);
-    _addLog('> engines: ${engines.length}', LogType.info);
+    if (url != raw) {
+      _addLog('> normalized root origin from pasted URL', LogType.info);
+    }
+    _addLog('> probing compatible protocols concurrently ...', LogType.info);
 
-    for (final type in engines) {
-      // 用户点「取消」后终止后续探测，避免后台仍逐引擎跑完全部。
-      if (_cancelRequested) break;
-
-      final engine = registry.get(type);
-      if (engine == null) continue;
-
-      await Future.delayed(const Duration(milliseconds: 150));
+    try {
+      final outcome = await registry.probeDetailed(url);
       if (!mounted) return;
-      _addLog('> probing $type ...', LogType.info);
-
-      try {
-        final detected = await registry.probe(url, singleType: type);
-        // await 之后页面可能已经被关掉：再读 State / setState 会崩。
-        if (!mounted) return;
-        // 取消也约束「迟到的命中」：用户已经点了取消，就不该再弹结果。
-        if (_cancelRequested) break;
-        if (detected != null) {
-          _addLog('✓ $type matched! (${engine.booru.name})', LogType.success);
-          setState(() {
-            _result = type;
-            _scanning = false;
-            _done = true;
-          });
-          return;
-        } else {
-          _addLog('  $type: no response', LogType.fail);
-        }
-      } catch (e) {
-        if (!mounted) return;
-        _addLog('  $type: error - $e', LogType.fail);
+      if (_cancelRequested) {
+        _addLog('> scan cancelled', LogType.info);
+        setState(() {
+          _scanning = false;
+          _done = true;
+        });
+        return;
       }
+      if (outcome != null) {
+        final engineName =
+            registry.get(outcome.type)?.booru.name ?? outcome.type.name;
+        _addLog('✓ ${outcome.type.name} matched! ($engineName)', LogType.success);
+        if (outcome.requiresApiKey) {
+          _addLog('! ${T.dapiAuthRequiredBanner}', LogType.header);
+        }
+        setState(() {
+          _result = outcome.type;
+          _requiresApiKey = outcome.requiresApiKey;
+          _scanning = false;
+          _done = true;
+        });
+        return;
+      }
+    } catch (e) {
+      if (!mounted) return;
+      _addLog('  probe error - $e', LogType.fail);
     }
 
     if (!mounted) return;
-    if (_cancelRequested) {
-      _addLog('> scan cancelled', LogType.info);
-    } else {
-      _addLog('> scan done: no match found', LogType.fail);
-    }
+    _addLog('> scan done: no match found', LogType.fail);
     setState(() {
       _scanning = false;
       _done = true;
@@ -269,6 +269,48 @@ class _ServerScanPageState extends ConsumerState<ServerScanPage> {
               ),
             ),
           ),
+          if (_done && !_scanning && _result != null && _requiresApiKey)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Card(
+                color: Theme.of(context).colorScheme.tertiaryContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        T.dapiAuthRequiredBanner,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onTertiaryContainer,
+                            ),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.vpn_key_outlined, size: 16),
+                        label: Text(T.dapiOpenKeyPage),
+                        onPressed: () {
+                          final root = BooruRegistry.normalizeRootBaseUrl(
+                            _urlController.text,
+                          );
+                          final uri = Uri.tryParse(
+                            '$root/index.php?page=account&s=options',
+                          );
+                          if (uri != null) {
+                            launchUrl(
+                              uri,
+                              mode: LaunchMode.externalApplication,
+                            );
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           if (_done && !_scanning && _result == null)
             SafeArea(
               top: false,

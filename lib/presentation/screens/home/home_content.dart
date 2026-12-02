@@ -7,6 +7,7 @@ import 'package:boorunova/boorus/engine/booru_repository.dart';
 import 'package:boorunova/boorus/engine/registry.dart';
 import 'package:boorunova/data/repository/favorites/user_favorite_repo.dart';
 import 'package:boorunova/data/repository/server/user_server_repo.dart';
+import 'package:boorunova/foundation/entitlement/entitlement_gate.dart';
 import 'package:boorunova/foundation/network/cloudflare.dart';
 import 'package:boorunova/foundation/network/download_network_policy.dart';
 import 'package:boorunova/foundation/util/batch_ops.dart';
@@ -1015,6 +1016,20 @@ class _HomeContentState extends ConsumerState<HomeContent> {
     final selected =
         posts.where((p) => selectedIds.contains(postKeyOf(p))).toList();
     if (selected.isEmpty) return;
+    final hasVideoOrGif = selected.any(
+      (p) =>
+          isVideoPost(p) ||
+          const <String>{'gif', 'zip', 'mp4', 'webm'}
+              .contains(p.fileExt?.toLowerCase()),
+    );
+    if (!await EntitlementGate.checkBatchDownload(
+      context,
+      itemCount: selected.length,
+      hasVideoOrGif: hasVideoOrGif,
+    )) {
+      return;
+    }
+    if (!mounted) return;
     // 同一时间只允许一批：重复点击会并发两批下载同一批文件
     if (_batchDownloading || ref.read(batchDownloadControlProvider).active) {
       return;
@@ -1139,7 +1154,9 @@ class _HomeContentState extends ConsumerState<HomeContent> {
     final result = await DownloadOrchestrator.runPendingItems(
       items: items,
       downloadPath: settings.downloadPath,
-      concurrency: settings.downloadConcurrency,
+      concurrency: EntitlementGate.effectiveBatchThreads(
+        settings.downloadConcurrency,
+      ),
       serverRepo: repo,
       defaultFilenameTemplate: settings.downloadFilenameTemplate,
       defaultTagSidecar: settings.downloadTagSidecar,

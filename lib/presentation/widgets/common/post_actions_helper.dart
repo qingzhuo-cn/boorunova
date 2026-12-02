@@ -8,6 +8,7 @@ import 'package:boorunova/data/repository/favorites/favorite_sync_coordinator.da
 import 'package:boorunova/data/repository/favorites/user_favorite_repo.dart';
 import 'package:boorunova/data/repository/server/entity/server.dart';
 import 'package:boorunova/data/repository/server/user_server_repo.dart';
+import 'package:boorunova/foundation/entitlement/entitlement_gate.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:boorunova/presentation/provider/app_settings.dart';
 import 'package:boorunova/presentation/provider/booru/media_repository.dart';
@@ -21,8 +22,23 @@ Future<FavoriteToggleResult> togglePostFavorite(
   PostSummary post,
 ) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
+  final favRepo = ref.read(userFavoritesRepoProvider);
+  final alreadyFav = favRepo.isFavorite(post.id, serverId: post.serverId);
+  if (!alreadyFav) {
+    final allowed = await EntitlementGate.checkAddFavorite(
+      context,
+      currentCount: favRepo.getAll().length,
+    );
+    if (!allowed) {
+      return const FavoriteToggleResult(
+        isFavorited: false,
+        remoteAttempted: false,
+        remoteSucceeded: true,
+      );
+    }
+  }
   final result = await toggleFavoriteWithOptionalRemoteSync(
-    favRepo: ref.read(userFavoritesRepoProvider),
+    favRepo: favRepo,
     settings: ref.read(settingsProvider),
     post: post,
     repo: ref.read(mediaRepositoryProvider(post.serverId)),
@@ -53,6 +69,8 @@ Future<HydrusBatchPushResult?> pushPostsToHydrusBatch(
   List<PostSummary> posts,
 ) async {
   if (posts.isEmpty) return null;
+  if (!await EntitlementGate.checkCustomJsonOrHydrus(context)) return null;
+  if (!context.mounted) return null;
   final hydrusList = configuredHydrusServers(ref);
   if (hydrusList.isEmpty) return null;
 

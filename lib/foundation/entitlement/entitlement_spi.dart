@@ -172,6 +172,11 @@ abstract class EntitlementProviderSpi {
 
   Stream<SubscriptionTier> get tierChanges;
 
+  /// 是否启用商业版配额/功能门禁。
+  /// 公开开源社区构建默认 `false`（保持纯开源无障碍与全量单测畅通）；
+  /// 官方商业发行包由 `boorunova_pro_kit` 覆写为 `true`。
+  bool get enforceCommercialGates => false;
+
   EntitlementQuotas get currentQuotas => EntitlementQuotas.forTier(currentTier);
 
   DateTime? get leaseExpiresAt => null;
