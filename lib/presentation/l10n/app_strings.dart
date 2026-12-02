@@ -1887,6 +1887,8 @@ class T {
       _t('解锁高阶效率与流媒体体验', 'Unlock Plus / Pro capabilities');
   static String get upgradeViewPlansAction =>
       _t('查看 Plus / Pro 权益对比', 'Compare Plus / Pro plans');
+  static String get revealInFolder => _t('在文件夹中显示', 'Show in folder');
+  static String get openDownloadFolder => _t('打开下载文件夹', 'Open download folder');
 
   /// 多语言分发：简中 / 繁中 / 英文 / 日语 / 韩语。
   static String _t(String zh, String en) => translateIntl(localeCode, zh, en);

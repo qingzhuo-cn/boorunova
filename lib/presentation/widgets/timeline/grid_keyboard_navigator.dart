@@ -53,6 +53,7 @@ class GridKeyboardNavigator extends StatelessWidget {
     this.onToggleSelect,
     this.onSelectAll,
     this.onFocusSearch,
+    this.onRefresh,
     this.onEscape,
   });
 
@@ -68,6 +69,7 @@ class GridKeyboardNavigator extends StatelessWidget {
   final ValueChanged<int>? onToggleSelect;
   final VoidCallback? onSelectAll;
   final VoidCallback? onFocusSearch;
+  final VoidCallback? onRefresh;
   final VoidCallback? onEscape;
 
   KeyEventResult _handleKey(BuildContext context, KeyEvent event) {
@@ -87,8 +89,16 @@ class GridKeyboardNavigator extends StatelessWidget {
       onSelectAll!();
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.slash && onFocusSearch != null) {
+    if ((key == LogicalKeyboardKey.slash ||
+            (ctrl && key == LogicalKeyboardKey.keyF)) &&
+        onFocusSearch != null) {
       onFocusSearch!();
+      return KeyEventResult.handled;
+    }
+    if ((key == LogicalKeyboardKey.f5 ||
+            (ctrl && key == LogicalKeyboardKey.keyR)) &&
+        onRefresh != null) {
+      onRefresh!();
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.escape) {

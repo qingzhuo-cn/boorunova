@@ -197,6 +197,15 @@ Win32Window::MessageHandler(HWND hwnd,
 
       return 0;
     }
+    case WM_GETMINMAXINFO: {
+      auto* min_max = reinterpret_cast<MINMAXINFO*>(lparam);
+      const double scale =
+          static_cast<double>(FlutterDesktopGetDpiForHWND(hwnd)) / 96.0;
+      min_max->ptMinTrackSize.x = static_cast<LONG>(840 * scale);
+      min_max->ptMinTrackSize.y = static_cast<LONG>(560 * scale);
+      return 0;
+    }
+
     case WM_SIZE: {
       RECT rect = GetClientArea();
       if (child_content_ != nullptr) {

@@ -262,6 +262,24 @@ class _PostViewerState extends ConsumerState<PostViewer>
     }
   }
 
+  void _stepZoom(double factor) {
+    final controller = _activeZoomController;
+    final currentScale = controller.value.getMaxScaleOnAxis();
+    final nextScale = (currentScale * factor).clamp(1.0, 5.0);
+    if ((nextScale - 1.0).abs() < 0.05) {
+      _resetZoom();
+      return;
+    }
+    final size = MediaQuery.sizeOf(context);
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    final m = Matrix4.identity()
+      ..translate(cx, cy)
+      ..scale(nextScale)
+      ..translate(-cx, -cy);
+    controller.value = m;
+  }
+
   void _onZoomChanged() {
     if (!mounted) return;
     final scale = _activeZoomController.value.getMaxScaleOnAxis();
@@ -594,6 +612,24 @@ class _PostViewerState extends ConsumerState<PostViewer>
         const SingleActivator(LogicalKeyboardKey.keyD): () {
           if (!_saving) unawaited(_download(post));
         },
+        const SingleActivator(LogicalKeyboardKey.keyS, control: true): () {
+          if (!_saving) unawaited(_download(post));
+        },
+        const SingleActivator(LogicalKeyboardKey.keyC, control: true): () {
+          final url = permalinkOf(post);
+          if (url.isNotEmpty) {
+            Clipboard.setData(ClipboardData(text: url));
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(T.copiedLink)),
+            );
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.equal): () => _stepZoom(1.25),
+        const SingleActivator(LogicalKeyboardKey.numpadAdd): () =>
+            _stepZoom(1.25),
+        const SingleActivator(LogicalKeyboardKey.minus): () => _stepZoom(0.8),
+        const SingleActivator(LogicalKeyboardKey.numpadSubtract): () =>
+            _stepZoom(0.8),
         const SingleActivator(LogicalKeyboardKey.keyI): () =>
             setState(() => _infoVisible = !_infoVisible),
         const SingleActivator(LogicalKeyboardKey.keyN): () {

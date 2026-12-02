@@ -9,12 +9,15 @@ import 'package:boorunova/foundation/database/hive_setup.dart';
 import 'package:boorunova/foundation/database/sqlite_store.dart';
 import 'package:boorunova/foundation/network/doh_resolver.dart';
 import 'package:boorunova/foundation/network/image_http_overrides.dart';
+import 'package:boorunova/foundation/util/desktop_file_actions.dart';
 import 'package:boorunova/foundation/util/diagnostic_log.dart';
 import 'package:boorunova/foundation/util/image_cache_manager.dart';
 import 'package:boorunova/foundation/util/startup_trace.dart';
 import 'package:boorunova/presentation/booru_nova.dart';
+import 'package:boorunova/presentation/provider/android_integrations.dart';
 import 'package:boorunova/presentation/provider/app_settings.dart';
 import 'package:boorunova/presentation/provider/app_version.dart';
+import 'package:boorunova/presentation/widgets/common/incoming_intent_coordinator.dart';
 import 'package:boorunova/presentation/widgets/media/mpv_engine_bridge.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -22,7 +25,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-Future<void> main() async {
+Future<void> main([List<String> args = const <String>[]]) async {
   StartupTrace.mark('main.enter');
   WidgetsFlutterBinding.ensureInitialized();
   MpvEngineBridge.ensureInitialized();
@@ -99,6 +102,20 @@ Future<void> main() async {
   }
 
   final container = ProviderContainer();
+
+  // Windows / 桌面端通过注册协议（如 boorunova://import?code=...）冷启动时，将待导入负载写入协调器。
+  final cliDeepLink = DesktopFileActions.extractInitialDeepLinkFromArgs(args);
+  if (cliDeepLink != null) {
+    final action = resolveIncomingIntent(
+      IncomingIntentPayload(type: 'text', url: cliDeepLink),
+      const [],
+    );
+    if (action.kind == IncomingIntentActionKind.importSourcePack &&
+        action.sourcePackRaw != null) {
+      container.read(pendingSourcePackImportProvider.notifier).state =
+          action.sourcePackRaw;
+    }
+  }
 
   runApp(
     UncontrolledProviderScope(

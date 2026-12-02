@@ -506,6 +506,26 @@ class _MpvVideoPlayerViewState extends ConsumerState<MpvVideoPlayerView>
     );
   }
 
+  void _adjustVolume(double delta) {
+    final next = (_volume + delta).clamp(0.0, 100.0);
+    _volume = next;
+    if (next > 0.5) _volumeBeforeMute = next;
+    unawaited(_player.setVolume(next));
+    _showHud(
+      next <= 0.5 ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+      '${next.round()}%',
+      ratio: (next / 100.0).clamp(0.0, 1.0),
+    );
+  }
+
+  void _cyclePlaybackSpeed() {
+    final idx = _speeds.indexWhere((s) => (s - _rate).abs() < 0.05);
+    final next = _speeds[(idx + 1) % _speeds.length];
+    _rate = next;
+    unawaited(_player.setRate(next));
+    _showHud(Icons.speed_rounded, '${next}x');
+  }
+
   String _fmt(Duration d) {
     final totalSec = d.inSeconds.clamp(0, 359999);
     final m = (totalSec ~/ 60).toString().padLeft(2, '0');
@@ -549,8 +569,37 @@ class _MpvVideoPlayerViewState extends ConsumerState<MpvVideoPlayerView>
       );
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.space): _togglePlayPause,
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
+          unawaited(_seekBy(const Duration(seconds: -5)));
+          _showHud(Icons.replay_5_rounded, '-5s');
+        },
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () {
+          unawaited(_seekBy(const Duration(seconds: 5)));
+          _showHud(Icons.forward_5_rounded, '+5s');
+        },
+        const SingleActivator(LogicalKeyboardKey.comma): () =>
+            unawaited(_stepFrame(forward: false)),
+        const SingleActivator(LogicalKeyboardKey.period): () =>
+            unawaited(_stepFrame(forward: true)),
+        const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+            _adjustVolume(10.0),
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+            _adjustVolume(-10.0),
+        const SingleActivator(LogicalKeyboardKey.keyM): _toggleMute,
+        const SingleActivator(LogicalKeyboardKey.keyA): _cycleAbLoop,
+        const SingleActivator(LogicalKeyboardKey.keyS): _cyclePlaybackSpeed,
+        const SingleActivator(LogicalKeyboardKey.keyP): () =>
+            unawaited(_exportCurrentFrame()),
+        const SingleActivator(LogicalKeyboardKey.keyF): () =>
+            unawaited(_openFullscreen()),
+      },
+      child: Focus(
+        autofocus: true,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
         final w = constraints.maxWidth.isFinite ? constraints.maxWidth : 360.0;
         final h = constraints.maxHeight.isFinite ? constraints.maxHeight : 240.0;
         final maxMs = _duration.inMilliseconds.clamp(1, 1 << 30).toDouble();
@@ -917,6 +966,8 @@ class _MpvVideoPlayerViewState extends ConsumerState<MpvVideoPlayerView>
           ),
         );
       },
+        ),
+      ),
     );
   }
 }
@@ -999,8 +1050,40 @@ class _MpvFullscreenPageState extends State<_MpvFullscreenPage> {
     final ab = widget.abLoopGetter();
     final extracting = widget.extractingGetter();
 
-    return Scaffold(
-      backgroundColor: Colors.black,
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.space): () =>
+            unawaited(widget.player.playOrPause()),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => unawaited(
+              widget.player.seek(
+                clampMpvSeekPosition(_pos, _dur, const Duration(seconds: -5)),
+              ),
+            ),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () => unawaited(
+              widget.player.seek(
+                clampMpvSeekPosition(_pos, _dur, const Duration(seconds: 5)),
+              ),
+            ),
+        const SingleActivator(LogicalKeyboardKey.comma): () =>
+            widget.onStepFrame(forward: false),
+        const SingleActivator(LogicalKeyboardKey.period): () =>
+            widget.onStepFrame(forward: true),
+        const SingleActivator(LogicalKeyboardKey.keyA): () {
+          widget.onCycleAbLoop();
+          setState(() {});
+        },
+        const SingleActivator(LogicalKeyboardKey.keyP): () {
+          if (!extracting) widget.onExportFrame();
+        },
+        const SingleActivator(LogicalKeyboardKey.keyF): () =>
+            Navigator.of(context).pop(),
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            Navigator.of(context).pop(),
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          backgroundColor: Colors.black,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -1160,6 +1243,8 @@ class _MpvFullscreenPageState extends State<_MpvFullscreenPage> {
             ),
           ],
         ],
+      ),
+        ),
       ),
     );
   }

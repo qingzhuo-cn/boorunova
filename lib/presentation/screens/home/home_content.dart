@@ -942,6 +942,8 @@ class _HomeContentState extends ConsumerState<HomeContent> {
       },
       onSelectAll: () => selectionNotifier.selectAll(filteredPosts.map(postKeyOf)),
       onFocusSearch: () => context.push('/search'),
+      onRefresh: () =>
+          ref.read(booruPageStateProvider.notifier).refresh(),
       onEscape: () {
         if (isSelectionMode) selectionNotifier.clear();
         _inspectedPost.value = null;

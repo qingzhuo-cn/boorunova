@@ -7,6 +7,7 @@ import 'package:boorunova/data/repository/server/user_server_repo.dart';
 import 'package:boorunova/foundation/network/cloudflare.dart';
 import 'package:boorunova/foundation/network/download_network_policy.dart';
 import 'package:boorunova/foundation/util/batch_ops.dart';
+import 'package:boorunova/foundation/util/desktop_file_actions.dart';
 import 'package:boorunova/foundation/util/download_orchestrator.dart';
 import 'package:boorunova/foundation/util/download_paths.dart';
 import 'package:boorunova/foundation/util/download_queue.dart';
@@ -205,6 +206,17 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
             ],
           ),
           actions: [
+            if (DesktopFileActions.isDesktop)
+              IconButton(
+                icon: const Icon(Icons.folder_open_outlined),
+                tooltip: T.openDownloadFolder,
+                onPressed: () async {
+                  final dir = await resolveDownloadDir(
+                    ref.read(settingsProvider).downloadPath,
+                  );
+                  await DesktopFileActions.openDirectory(dir.path);
+                },
+              ),
             if (transfers.any((t) => t.state != TransferState.running))
               IconButton(
                 icon: const Icon(Icons.cleaning_services_outlined),
@@ -760,6 +772,18 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
                           : Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
+                                if (DesktopFileActions.isDesktop)
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.folder_outlined,
+                                      size: 18,
+                                    ),
+                                    tooltip: T.revealInFolder,
+                                    onPressed: () =>
+                                        DesktopFileActions.revealInFileManager(
+                                      entry.localPath,
+                                    ),
+                                  ),
                                 IconButton(
                                   icon: const Icon(Icons.open_in_new, size: 18),
                                   tooltip: T.openFile,
