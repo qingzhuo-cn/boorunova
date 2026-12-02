@@ -5,6 +5,7 @@ import 'package:boorunova/boorus/engine/booru_repository.dart';
 import 'package:boorunova/boorus/engine/booru_type.dart';
 import 'package:boorunova/data/repository/search_reverse/reverse_search_models.dart';
 import 'package:boorunova/data/repository/server/user_server_repo.dart';
+import 'package:boorunova/foundation/util/desktop_file_actions.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:boorunova/presentation/provider/app_settings.dart';
 import 'package:boorunova/presentation/screens/analytics/library_insights_page.dart';
@@ -51,27 +52,38 @@ import 'package:go_router/go_router.dart';
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 Page<R> _slidePage<R>(Widget child, {bool reduceAnimations = false}) {
-  final duration =
-      reduceAnimations ? Duration.zero : const Duration(milliseconds: 300);
+  final desktop = DesktopFileActions.isDesktop;
+  final forwardDuration = reduceAnimations
+      ? Duration.zero
+      : Duration(milliseconds: desktop ? 210 : 250);
+  final reverseDuration = reduceAnimations
+      ? Duration.zero
+      : Duration(milliseconds: desktop ? 160 : 200);
+  const silkyCurve = Cubic(0.16, 1.0, 0.3, 1.0);
   return CustomTransitionPage<R>(
     child: child,
-    transitionDuration: duration,
-    reverseTransitionDuration: duration,
+    transitionDuration: forwardDuration,
+    reverseTransitionDuration: reverseDuration,
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      return SlideTransition(
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: silkyCurve,
+        reverseCurve: Curves.easeInCubic,
+      );
+      final slide = SlideTransition(
         position: Tween<Offset>(
-          begin: const Offset(0, 0.08),
+          begin: Offset(0, desktop ? 0.018 : 0.045),
           end: Offset.zero,
-        ).animate(CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeInOutCubic,
-        )),
+        ).animate(curved),
         child: FadeTransition(
-          opacity: Tween<double>(begin: 0, end: 1).animate(
-            CurvedAnimation(parent: animation, curve: Curves.easeInOutCubic),
-          ),
+          opacity: curved,
           child: child,
         ),
+      );
+      if (!desktop) return slide;
+      return ScaleTransition(
+        scale: Tween<double>(begin: 0.99, end: 1.0).animate(curved),
+        child: slide,
       );
     },
   );

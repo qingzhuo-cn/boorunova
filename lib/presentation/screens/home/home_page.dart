@@ -6,6 +6,7 @@ import 'package:boorunova/boorus/engine/booru_type.dart';
 import 'package:boorunova/boorus/engine/registry.dart';
 import 'package:boorunova/data/repository/server/entity/server.dart';
 import 'package:boorunova/data/repository/server/user_server_repo.dart';
+import 'package:boorunova/foundation/util/desktop_file_actions.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:boorunova/presentation/provider/app_settings.dart';
 import 'package:boorunova/presentation/provider/booru/page_state.dart';
@@ -15,6 +16,7 @@ import 'package:boorunova/presentation/provider/server_switch.dart';
 import 'package:boorunova/presentation/screens/home/home_content.dart';
 import 'package:boorunova/presentation/screens/server/booru_site_template.dart';
 import 'package:boorunova/presentation/widgets/common/adaptive_nav_shell.dart';
+import 'package:boorunova/presentation/widgets/common/desktop_workspace_shell.dart';
 import 'package:boorunova/presentation/widgets/common/drawer_header_content.dart';
 import 'package:boorunova/presentation/widgets/common/glass.dart';
 import 'package:boorunova/presentation/widgets/common/server_favicon.dart';
@@ -418,6 +420,141 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     final isWide = AdaptiveNavShell.isWide(context);
     final unreadWatchlist = ref.watch(totalUnreadSubscriptionsProvider);
+    final incognitoActive =
+        ref.watch(settingsProvider.select((s) => s.incognitoMode));
+
+    if (DesktopFileActions.isDesktop &&
+        MediaQuery.sizeOf(context).width >= 820) {
+      final desktopBody = servers.isEmpty
+          ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.image_search,
+                    size: 64,
+                    color:
+                        Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    T.noPostsYet,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withOpacity(0.55),
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    T.addBooruServer,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withOpacity(0.4),
+                        ),
+                  ),
+                  const SizedBox(height: 24),
+                  FilledButton.icon(
+                    onPressed: () => context.push('/servers'),
+                    icon: const Icon(Icons.add),
+                    label: Text(T.addServer),
+                  ),
+                ],
+              ),
+            )
+          : HomeContent(favicon: _faviconWidget());
+
+      return DesktopWorkspaceShell(
+        activeServer: _activeServer,
+        incognitoActive: incognitoActive,
+        onDisableIncognito: () =>
+            ref.read(settingsProvider.notifier).setIncognitoMode(false),
+        onOpenServerSwitcher: _openServerSwitcherAt,
+        onOpenSearch: () => context.push('/search'),
+        onOpenAggregatedSearch: () => context.push('/search/aggregate'),
+        onRefresh: () => ref.read(booruPageStateProvider.notifier).refresh(),
+        workspaceItems: <DesktopNavEntry>[
+          DesktopNavEntry(
+            icon: Icons.grid_view_outlined,
+            activeIcon: Icons.grid_view_rounded,
+            label: T.desktopGalleryTab,
+            isActive: true,
+            onTap: () {},
+          ),
+          DesktopNavEntry(
+            icon: Icons.notifications_active_outlined,
+            activeIcon: Icons.notifications_active_rounded,
+            label: T.watchlistTitle,
+            badgeCount: unreadWatchlist,
+            onTap: () => context.push('/watchlist'),
+          ),
+          DesktopNavEntry(
+            icon: Icons.favorite_outline_rounded,
+            activeIcon: Icons.favorite_rounded,
+            label: T.favorites,
+            onTap: () => context.push('/favorites'),
+          ),
+          DesktopNavEntry(
+            icon: Icons.download_outlined,
+            activeIcon: Icons.download_rounded,
+            label: T.downloads,
+            onTap: () => context.push('/downloads'),
+          ),
+          DesktopNavEntry(
+            icon: Icons.history_rounded,
+            activeIcon: Icons.history_rounded,
+            label: T.history,
+            onTap: () => context.push('/history'),
+          ),
+        ],
+        discoverItems: <DesktopNavEntry>[
+          DesktopNavEntry(
+            icon: Icons.explore_outlined,
+            activeIcon: Icons.explore_rounded,
+            label: T.explore,
+            onTap: () => context.push('/explore'),
+          ),
+          DesktopNavEntry(
+            icon: Icons.image_search_outlined,
+            activeIcon: Icons.image_search_rounded,
+            label: T.reverseWorkbenchTitle,
+            onTap: () => context.push('/reverse-search'),
+          ),
+          if (_supportsPools)
+            DesktopNavEntry(
+              icon: Icons.collections_outlined,
+              activeIcon: Icons.collections_rounded,
+              label: T.pools,
+              onTap: () => context.push('/pools'),
+            ),
+        ],
+        bottomItems: <DesktopNavEntry>[
+          DesktopNavEntry(
+            icon: Icons.dns_outlined,
+            activeIcon: Icons.dns_rounded,
+            label: T.servers,
+            onTap: () => context.push('/servers'),
+          ),
+          DesktopNavEntry(
+            icon: Icons.block_outlined,
+            activeIcon: Icons.block_rounded,
+            label: T.blacklist,
+            onTap: () => context.push('/blacklist'),
+          ),
+          DesktopNavEntry(
+            icon: Icons.settings_outlined,
+            activeIcon: Icons.settings_rounded,
+            label: T.settings,
+            onTap: () => context.push('/settings'),
+          ),
+        ],
+        body: desktopBody,
+      );
+    }
+
     final wideDestinations = <AdaptiveNavDestination>[
       AdaptiveNavDestination(
         icon: Icons.notifications_active_outlined,

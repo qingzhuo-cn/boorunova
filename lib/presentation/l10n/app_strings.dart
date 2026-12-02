@@ -1889,6 +1889,11 @@ class T {
       _t('查看 Plus / Pro 权益对比', 'Compare Plus / Pro plans');
   static String get revealInFolder => _t('在文件夹中显示', 'Show in folder');
   static String get openDownloadFolder => _t('打开下载文件夹', 'Open download folder');
+  static String get desktopGalleryTab => _t('画廊', 'Gallery');
+  static String get desktopSidebarToggle => _t('折叠或展开侧边栏', 'Toggle sidebar');
+  static String get desktopWorkspaceSection => _t('工作区', 'Workspace');
+  static String get desktopDiscoverSection => _t('发现与工具', 'Discover');
+  static String get desktopRefresh => _t('刷新', 'Refresh');
 
   /// 多语言分发：简中 / 繁中 / 英文 / 日语 / 韩语。
   static String _t(String zh, String en) => translateIntl(localeCode, zh, en);

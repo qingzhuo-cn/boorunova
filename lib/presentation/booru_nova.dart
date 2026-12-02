@@ -13,6 +13,7 @@ import 'package:boorunova/data/repository/server/server_pins_repo.dart';
 import 'package:boorunova/data/repository/server/user_server_repo.dart';
 import 'package:boorunova/foundation/database/hive_setup.dart';
 import 'package:boorunova/foundation/network/cloudflare.dart';
+import 'package:boorunova/foundation/util/desktop_file_actions.dart';
 import 'package:boorunova/foundation/util/image_downloader.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:boorunova/presentation/provider/android_integrations.dart';
@@ -32,6 +33,7 @@ import 'package:boorunova/presentation/widgets/common/app_lock_gate.dart';
 import 'package:boorunova/presentation/widgets/common/brand_splash.dart';
 import 'package:boorunova/presentation/widgets/common/incoming_intent_coordinator.dart';
 import 'package:extended_image/extended_image.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -474,6 +476,7 @@ class _BooruNovaState extends ConsumerState<BooruNova>
         MaterialApp.router(
           title: 'BooruNova',
           debugShowCheckedModeBanner: false,
+          scrollBehavior: const _AppScrollBehavior(),
           scaffoldMessengerKey: _messengerKey,
           routerConfig: router,
           // 字号缩放：与系统字号相乘（系统 1.3 × 应用 1.15 = 1.495），
@@ -570,6 +573,30 @@ class _BooruNovaState extends ConsumerState<BooruNova>
         return WidgetsBinding.instance.platformDispatcher.platformBrightness ==
             Brightness.dark;
     }
+  }
+}
+
+/// 跨端滚动行为：桌面端支持鼠标/触控板流畅滚动并消除 Android 式的生硬拉边光晕。
+class _AppScrollBehavior extends MaterialScrollBehavior {
+  const _AppScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => const <PointerDeviceKind>{
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+        PointerDeviceKind.invertedStylus,
+      };
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    if (DesktopFileActions.isDesktop) return child;
+    return super.buildOverscrollIndicator(context, child, details);
   }
 }
 

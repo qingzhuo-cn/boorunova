@@ -6,6 +6,7 @@ import 'dart:ui';
 import 'package:boorunova/boorus/engine/booru_repository.dart';
 import 'package:boorunova/data/repository/favorites/user_favorite_repo.dart';
 import 'package:boorunova/foundation/network/cloudflare.dart';
+import 'package:boorunova/foundation/util/desktop_file_actions.dart';
 import 'package:boorunova/foundation/util/image_decode.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:boorunova/presentation/provider/app_settings.dart';
@@ -100,13 +101,14 @@ class Timeline extends ConsumerWidget {
         ref.read(mediaRepositoryProvider(sid)),
       );
     }
+    final desktopSpacing = DesktopFileActions.isDesktop ? 10.0 : 5.0;
     return AppSliverMasonryGrid(
       key: ValueKey(
         '${posts.isEmpty ? 'empty' : postKeyOf(posts.first)}|$axisCount',
       ),
       crossAxisCount: axisCount,
-      mainAxisSpacing: 5,
-      crossAxisSpacing: 5,
+      mainAxisSpacing: desktopSpacing,
+      crossAxisSpacing: desktopSpacing,
       childCount: posts.length + (isLoading ? placeholderCount : 0),
       itemBuilder: (context, index) {
         if (index < posts.length) {
@@ -122,32 +124,36 @@ class Timeline extends ConsumerWidget {
             // 帖子；配合 gaplessPlayback，用户会一直看到上一个帖子已解码的帧
             // （点进去是 B，看到的是 A）。挂 key 后 index 换帖即重建元素。
             key: ValueKey(key),
-            child: _PostTile(
-              post: post,
-              decodeWidth: decodeWidth,
-              extraHeaders: repoHeaders,
-              onTap: () => onPostTap(index),
-              enablePeekPreview: enablePeekPreview,
-              onLongPress:
-                  onLongPress != null ? () => onLongPress!(index) : null,
-              selectionMode: selectionMode,
-              isSelected: selectedIds.contains(key),
-              onSelectionToggle: onSelectionToggle != null
-                  ? () => onSelectionToggle!(index)
-                  : null,
-              onFavorite: onFavorite != null ? () => onFavorite!(index) : null,
-              caption: captionBuilder?.call(index, post),
-              gridLongPressAction: gridLongPressAction,
-              blockedRules: blockedRules,
-              isRevealed: isRevealed,
-              onRevealBlocked: onRevealBlocked != null
-                  ? () => onRevealBlocked!(key)
-                  : null,
-              tileIndex: index,
-              focusedIndexListenable: focusedIndexListenable,
-              onSecondaryTap: onSecondaryTap != null
-                  ? (pos) => onSecondaryTap!(index, pos)
-                  : null,
+            child: _DesktopHoverCard(
+              borderRadius: DesktopFileActions.isDesktop ? 10 : 8,
+              child: _PostTile(
+                post: post,
+                decodeWidth: decodeWidth,
+                extraHeaders: repoHeaders,
+                onTap: () => onPostTap(index),
+                enablePeekPreview: enablePeekPreview,
+                onLongPress:
+                    onLongPress != null ? () => onLongPress!(index) : null,
+                selectionMode: selectionMode,
+                isSelected: selectedIds.contains(key),
+                onSelectionToggle: onSelectionToggle != null
+                    ? () => onSelectionToggle!(index)
+                    : null,
+                onFavorite:
+                    onFavorite != null ? () => onFavorite!(index) : null,
+                caption: captionBuilder?.call(index, post),
+                gridLongPressAction: gridLongPressAction,
+                blockedRules: blockedRules,
+                isRevealed: isRevealed,
+                onRevealBlocked: onRevealBlocked != null
+                    ? () => onRevealBlocked!(key)
+                    : null,
+                tileIndex: index,
+                focusedIndexListenable: focusedIndexListenable,
+                onSecondaryTap: onSecondaryTap != null
+                    ? (pos) => onSecondaryTap!(index, pos)
+                    : null,
+              ),
             ),
           );
         }
@@ -286,7 +292,10 @@ class _PostTile extends StatelessWidget {
                 child: Icon(Icons.broken_image_outlined, size: 24)),
           );
         }
-        return state.completedWidget;
+        return _SmoothImageReveal(
+          animate: !state.wasSynchronouslyLoaded,
+          child: state.completedWidget,
+        );
       },
     );
     return Semantics(
@@ -316,7 +325,8 @@ class _PostTile extends StatelessWidget {
               ? 'post_${post.serverId}_${post.id}_batch'
               : 'post_${post.serverId}_${post.id}',
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius:
+                BorderRadius.circular(DesktopFileActions.isDesktop ? 10 : 8),
             child: AspectRatio(
               aspectRatio: aspectRatio,
               child: Stack(
@@ -638,7 +648,10 @@ class _PeekPreviewOverlay extends StatelessWidget {
                         ),
                       );
                     }
-                    return state.completedWidget;
+                    return _SmoothImageReveal(
+          animate: !state.wasSynchronouslyLoaded,
+          child: state.completedWidget,
+        );
                   },
                 ),
               ),
@@ -694,7 +707,103 @@ class _ShimmerTile extends ConsumerWidget {
         height: height,
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(AppDimens.radiusS),
+          borderRadius: BorderRadius.circular(
+            DesktopFileActions.isDesktop ? 10 : AppDimens.radiusS,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 图片异步解码完成时的丝滑淡入包装：同步命中内存缓存时直接 1.0 无闪烁。
+class _SmoothImageReveal extends StatelessWidget {
+  const _SmoothImageReveal({
+    required this.animate,
+    required this.child,
+  });
+
+  final bool animate;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!animate) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 210),
+      curve: const Cubic(0.16, 1.0, 0.3, 1.0),
+      builder: (_, opacity, c) => Opacity(opacity: opacity, child: c),
+      child: child,
+    );
+  }
+}
+
+/// 桌面端瀑布流卡片悬停微动效：
+/// - 移动端零开销直接透传 [child]；
+/// - 桌面端在鼠标悬停时呈现手型光标、1.016× 轻盈浮起、柔光阴影与强调色微边框。
+class _DesktopHoverCard extends StatefulWidget {
+  const _DesktopHoverCard({
+    required this.borderRadius,
+    required this.child,
+  });
+
+  final double borderRadius;
+  final Widget child;
+
+  @override
+  State<_DesktopHoverCard> createState() => _DesktopHoverCardState();
+}
+
+class _DesktopHoverCardState extends State<_DesktopHoverCard> {
+  static const Curve _silkyCurve = Cubic(0.16, 1.0, 0.3, 1.0);
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!DesktopFileActions.isDesktop) return widget.child;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final radius = BorderRadius.circular(widget.borderRadius);
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) {
+        if (!_hovered) setState(() => _hovered = true);
+      },
+      onExit: (_) {
+        if (_hovered) setState(() => _hovered = false);
+      },
+      child: AnimatedScale(
+        scale: _hovered ? 1.016 : 1.0,
+        duration: const Duration(milliseconds: 180),
+        curve: _silkyCurve,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: _silkyCurve,
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            boxShadow: _hovered
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(dark ? 0.38 : 0.16),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
+                : const [],
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(
+              color: _hovered
+                  ? scheme.primary.withOpacity(0.65)
+                  : Colors.transparent,
+              width: 1.5,
+            ),
+          ),
+          child: widget.child,
         ),
       ),
     );
