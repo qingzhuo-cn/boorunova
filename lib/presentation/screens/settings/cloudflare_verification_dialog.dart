@@ -96,14 +96,14 @@ class _CloudflareVerificationDialogState
   bool get _isWindows =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
 
-  /// Windows 桌面端不强行伪装 Android UA：必须让 WebView2 发出与本机 Windows 平台、
-  /// Client Hints (`Sec-CH-UA-Platform`) 与 TLS 指纹完全一致的原生 UA，验证完成后再把
-  /// 实际 `navigator.userAgent` 写回 [CloudflareCookieStore] 供 Dio 复用。
+  /// 无论 Android 还是 Windows，默认不强行覆盖 WebView 原生 User-Agent：
+  /// 必须让系统 WebView 发出与本机 Chromium 内核版本、设备型号、`Sec-CH-UA` Client Hints
+  /// 和 TLS 指纹 100% 一致的真实 UA（此前强行伪装成 Pixel 8 Chrome 126 会触发 Turnstile 死循环）。
+  /// 验证完成后再通过 `navigator.userAgent` 读回真实 UA 写入 [CloudflareCookieStore] 供 Dio/Cronet 复用。
   String? get _webViewInitialUserAgent {
     final custom = widget.customUserAgent?.trim();
     if (custom != null && custom.isNotEmpty) return custom;
-    if (DesktopFileActions.isDesktop) return null;
-    return DioFactory.browserUserAgent;
+    return null;
   }
 
   /// 验证页加载站点根路径：直接加载 API URL 只会看到 JSON/挑战，
@@ -283,8 +283,13 @@ class _CloudflareVerificationDialogState
       initialSettings: InAppWebViewSettings(
         javaScriptEnabled: true,
         domStorageEnabled: true,
+        databaseEnabled: true,
         thirdPartyCookiesEnabled: true,
+        javaScriptCanOpenWindowsAutomatically: true,
         useShouldOverrideUrlLoading: false,
+        preferredContentMode: DesktopFileActions.isDesktop
+            ? UserPreferredContentMode.DESKTOP
+            : UserPreferredContentMode.MOBILE,
         userAgent: _webViewInitialUserAgent,
       ),
       onWebViewCreated: (controller) {

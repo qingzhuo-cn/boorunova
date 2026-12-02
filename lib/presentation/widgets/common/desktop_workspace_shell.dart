@@ -46,6 +46,8 @@ class DesktopWorkspaceShell extends StatefulWidget {
     required this.onDisableIncognito,
     this.currentQuery = '',
     this.onClearQuery,
+    this.membershipBadge,
+    this.onOpenMembership,
     required this.body,
   });
 
@@ -61,6 +63,8 @@ class DesktopWorkspaceShell extends StatefulWidget {
   final VoidCallback onDisableIncognito;
   final String currentQuery;
   final VoidCallback? onClearQuery;
+  final Widget? membershipBadge;
+  final VoidCallback? onOpenMembership;
   final Widget body;
 
   @override
@@ -279,6 +283,17 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
                         ),
                       ),
                       const SizedBox(width: 12),
+                      if (widget.membershipBadge != null &&
+                          widget.onOpenMembership != null) ...[
+                        MouseRegion(
+                          cursor: SystemMouseCursors.click,
+                          child: GestureDetector(
+                            onTap: widget.onOpenMembership,
+                            child: widget.membershipBadge!,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       if (widget.incognitoActive) ...[
                         _ToolbarPillButton(
                           icon: Icons.visibility_off_outlined,

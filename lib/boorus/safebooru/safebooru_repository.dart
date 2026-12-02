@@ -4,7 +4,11 @@
 import 'package:boorunova/boorus/engine/base_booru_repository.dart';
 import 'package:boorunova/boorus/engine/booru_repository.dart';
 import 'package:boorunova/boorus/gelbooru_v2/parser/gelbooru_v2_parser.dart';
+import 'package:boorunova/data/repository/booru/entity/post.dart';
 import 'package:flutter/foundation.dart';
+
+List<BooruPost> _parseSafebooruPosts((String, String, String) args) =>
+    GelbooruV2Parser.parsePosts(args.$1, args.$2, args.$3);
 
 class SafebooruRepository extends BaseBooruRepository
     implements PostCommentsRepository, SinglePostRepository {
@@ -48,11 +52,10 @@ class SafebooruRepository extends BaseBooruRepository
       return const BooruPageResult(posts: [], hasMore: false);
     }
 
-    final sid = serverId;
-    final baseUrl = dio.options.baseUrl;
-    final posts = await runHeavyParse(
+    final posts = await runHeavyParseWith(
       xml,
-      () => GelbooruV2Parser.parsePosts(sid, baseUrl, xml),
+      (serverId, dio.options.baseUrl, xml),
+      _parseSafebooruPosts,
     );
     // 分页用响应自带的 count/offset（实测 `<posts count="6960037" offset="0">`）。
     // 用「本页条数 >= limit」推断会在解析过滤掉一条时误判为末页。

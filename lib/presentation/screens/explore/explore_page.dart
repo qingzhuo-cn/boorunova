@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (c) 2026 BooruNova contributors
 
+import 'dart:async';
+
 import 'package:boorunova/boorus/engine/booru_capabilities.dart';
 import 'package:boorunova/boorus/engine/booru_repository.dart';
 import 'package:boorunova/boorus/engine/registry.dart';
 import 'package:boorunova/data/repository/favorites/user_favorite_repo.dart';
 import 'package:boorunova/data/repository/server/user_server_repo.dart';
+import 'package:boorunova/foundation/network/cloudflare.dart';
 import 'package:boorunova/foundation/util/image_decode.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:boorunova/presentation/provider/app_settings.dart';
@@ -125,6 +128,7 @@ class _ExploreTabState extends ConsumerState<_ExploreTab>
   String _effectiveQuery = '';
   bool _pagingFailed = false;
   int _requestGeneration = 0;
+  StreamSubscription<Uri>? _cfVerifiedSub;
 
   @override
   bool get wantKeepAlive => true;
@@ -133,11 +137,24 @@ class _ExploreTabState extends ConsumerState<_ExploreTab>
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    _load();
+    _cfVerifiedSub = CloudflareChallengeBus.verifiedStream.listen((uri) {
+      if (!mounted) return;
+      final sid = ref.read(booruPageStateProvider).serverId;
+      final srv = sid == null ? null : ref.read(userServerRepoProvider).getById(sid);
+      final srvHost = Uri.tryParse(srv?.baseUrl ?? '')?.host ?? '';
+      if (srvHost.isEmpty ||
+          CloudflareChallengeBus.isHostChallenged(srvHost, {uri.host.toLowerCase()})) {
+        unawaited(_load());
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_load());
+    });
   }
 
   @override
   void dispose() {
+    unawaited(_cfVerifiedSub?.cancel());
     _scrollController.dispose();
     _inspectedPost.dispose();
     super.dispose();

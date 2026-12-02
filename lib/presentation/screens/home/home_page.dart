@@ -6,6 +6,7 @@ import 'package:boorunova/boorus/engine/booru_type.dart';
 import 'package:boorunova/boorus/engine/registry.dart';
 import 'package:boorunova/data/repository/server/entity/server.dart';
 import 'package:boorunova/data/repository/server/user_server_repo.dart';
+import 'package:boorunova/foundation/entitlement/entitlement_spi.dart';
 import 'package:boorunova/foundation/util/desktop_file_actions.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:boorunova/presentation/provider/app_settings.dart';
@@ -471,12 +472,18 @@ class _HomePageState extends ConsumerState<HomePage> {
       ref.watch(booruPageStateProvider);
       final activeQuery =
           ref.read(booruPageStateProvider.notifier).currentQuery;
+      final entitlement = EntitlementRegistry.instance;
+      final membershipBadge = entitlement.buildMembershipBadge(context);
       return DesktopWorkspaceShell(
         activeServer: _activeServer,
         incognitoActive: incognitoActive,
         onDisableIncognito: () =>
             ref.read(settingsProvider.notifier).setIncognitoMode(false),
         currentQuery: activeQuery,
+        membershipBadge: membershipBadge,
+        onOpenMembership: entitlement.enforceCommercialGates
+            ? () => entitlement.showUpgradeSheet(context)
+            : null,
         onClearQuery: activeQuery.isEmpty
             ? null
             : () {
@@ -552,6 +559,13 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
         ],
         bottomItems: <DesktopNavEntry>[
+          if (entitlement.enforceCommercialGates)
+            DesktopNavEntry(
+              icon: Icons.workspace_premium_outlined,
+              activeIcon: Icons.workspace_premium_rounded,
+              label: T.membershipCenterTitle,
+              onTap: () => entitlement.showUpgradeSheet(context),
+            ),
           DesktopNavEntry(
             icon: Icons.dns_outlined,
             activeIcon: Icons.dns_rounded,

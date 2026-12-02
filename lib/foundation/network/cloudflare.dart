@@ -216,24 +216,41 @@ class CloudflareCookieStore {
     }
   }
 
+  static Map<String, dynamic>? _findEntryForHost(
+    Map<String, dynamic> data,
+    String rawHost,
+  ) {
+    final normalized = rawHost.trim().toLowerCase();
+    if (normalized.isEmpty) return null;
+    final candidates = <String>[
+      normalized,
+      if (normalized.startsWith('www.'))
+        normalized.substring(4)
+      else
+        'www.$normalized',
+    ];
+    for (final start in candidates) {
+      var host = start;
+      while (host.contains('.')) {
+        final item = data[host];
+        if (item is Map) {
+          return Map<String, dynamic>.from(item);
+        }
+        host = host.substring(host.indexOf('.') + 1);
+      }
+    }
+    return null;
+  }
+
   static String? headerFor(Uri uri) {
     final data = _read();
     final isHttps = uri.scheme.toLowerCase() == 'https';
-    var host = uri.host.toLowerCase();
-    while (host.contains('.')) {
-      final item = data[host];
-      if (item is Map) {
-        final secure = item['secure'] == true;
-        if (secure && !isHttps) {
-          host = host.substring(host.indexOf('.') + 1);
-          continue;
-        }
-        final header = item['header']?.toString() ?? '';
-        if (header.isNotEmpty) return header;
-      }
-      host = host.substring(host.indexOf('.') + 1);
-    }
-    return null;
+    final item = _findEntryForHost(data, uri.host);
+    if (item == null) return null;
+    final secure = item['secure'] == true;
+    if (secure && !isHttps) return null;
+    final header = item['header']?.toString() ?? '';
+    return header.isNotEmpty ? header : null;
   }
 
   /// 查询某站点的 Cloudflare 通行证有效状态（20 分钟内视为有效，超过则提示即将过期）。
@@ -273,16 +290,9 @@ class CloudflareCookieStore {
 
   static String? userAgentFor(Uri uri) {
     final data = _read();
-    var host = uri.host.toLowerCase();
-    while (host.contains('.')) {
-      final item = data[host];
-      if (item is Map) {
-        final ua = item['userAgent']?.toString() ?? '';
-        if (ua.isNotEmpty) return ua;
-      }
-      host = host.substring(host.indexOf('.') + 1);
-    }
-    return null;
+    final item = _findEntryForHost(data, uri.host);
+    final ua = item?['userAgent']?.toString() ?? '';
+    return ua.isNotEmpty ? ua : null;
   }
 
   static Future<void> save(

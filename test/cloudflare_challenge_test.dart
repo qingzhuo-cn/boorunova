@@ -109,5 +109,20 @@ void main() {
     await CloudflareCookieStore.clear();
     expect(CloudflareCookieStore.headerFor(uri), isNull);
     expect(cloudflareHeadersForUrl(uri.toString()), isNull);
+
+    // www. 互查：存在 www.example.com 下时，example.com 同样命中
+    await CloudflareCookieStore.save(
+      Uri.parse('https://www.example.com/'),
+      {'cf_clearance': 'xyz'},
+      userAgent: 'NativeWebViewUA/135',
+    );
+    expect(
+      CloudflareCookieStore.headerFor(Uri.parse('https://example.com/api')),
+      contains('cf_clearance=xyz'),
+    );
+    expect(
+      CloudflareCookieStore.userAgentFor(Uri.parse('https://example.com/api')),
+      'NativeWebViewUA/135',
+    );
   });
 }

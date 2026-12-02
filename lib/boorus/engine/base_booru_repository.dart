@@ -186,15 +186,41 @@ bool hasExplicitSortOrder(String tags) =>
 
 /// 大段 HTML / XML 响应卸载到后台 Isolate 解析，避免主线程滚动掉帧；
 /// 小响应直接同步解析，省去 Isolate 启动开销。
+///
+/// 若调用方闭包在 Release AOT 下意外捕获了不可跨 Isolate 传递的实例引用
+/// （如 `this` / `Dio` / `CancelToken`），自动静默退回当前 Isolate 同步解析，
+/// 避免抛出 `ArgumentError` 被误报为「请求失败，请稍后重试」。
 Future<T> runHeavyParse<T>(
   String payload,
   T Function() parse, {
   int threshold = 32768,
-}) {
+}) async {
   if (payload.length < threshold) {
-    return Future<T>.value(parse());
+    return parse();
   }
-  return Isolate.run(parse);
+  try {
+    return await Isolate.run(parse);
+  } on ArgumentError {
+    return parse();
+  }
+}
+
+/// 零闭包捕获的后台解析入口：只向 [Isolate.run] 传递纯值参数 [arg] 与静态/顶层函数 [parse]，
+/// 彻底杜绝 Dart AOT 下实例方法上下文捕获 `Dio`/`CancelToken` 导致跨 Isolate 失败。
+Future<T> runHeavyParseWith<A, T>(
+  String payload,
+  A arg,
+  T Function(A arg) parse, {
+  int threshold = 32768,
+}) async {
+  if (payload.length < threshold) {
+    return parse(arg);
+  }
+  try {
+    return await Isolate.run(() => parse(arg));
+  } on ArgumentError {
+    return parse(arg);
+  }
 }
 
 /// 把解析层 [BooruPost] 转为 UI 层 [PostSummary]。
