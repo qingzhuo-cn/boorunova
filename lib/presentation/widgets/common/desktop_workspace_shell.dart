@@ -6,6 +6,7 @@ import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:boorunova/presentation/widgets/common/brand_icon.dart';
 import 'package:boorunova/presentation/widgets/common/server_favicon.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 
 /// 桌面端侧边栏单项模型。
 class DesktopNavEntry {
@@ -43,6 +44,8 @@ class DesktopWorkspaceShell extends StatefulWidget {
     required this.onRefresh,
     required this.incognitoActive,
     required this.onDisableIncognito,
+    this.currentQuery = '',
+    this.onClearQuery,
     required this.body,
   });
 
@@ -56,15 +59,51 @@ class DesktopWorkspaceShell extends StatefulWidget {
   final VoidCallback onRefresh;
   final bool incognitoActive;
   final VoidCallback onDisableIncognito;
+  final String currentQuery;
+  final VoidCallback? onClearQuery;
   final Widget body;
 
   @override
   State<DesktopWorkspaceShell> createState() => _DesktopWorkspaceShellState();
 }
 
-class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell> {
-  static const Curve _silkyCurve = Cubic(0.16, 1.0, 0.3, 1.0);
+class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
+    with SingleTickerProviderStateMixin {
+  static const double _expandedWidth = 236.0;
+  static const double _compactWidth = 68.0;
+  static const SpringDescription _sidebarSpring = SpringDescription(
+    mass: 1.0,
+    stiffness: 360.0,
+    damping: 32.0,
+  );
+
+  late final AnimationController _sidebarController;
   bool _collapsed = false;
+  bool _lastCompact = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _sidebarController = AnimationController(
+      vsync: this,
+      value: 1.0, // 1.0 = expanded, 0.0 = compact
+    );
+  }
+
+  @override
+  void dispose() {
+    _sidebarController.dispose();
+    super.dispose();
+  }
+
+  void _syncSidebarSpring(bool compact) {
+    if (compact == _lastCompact) return;
+    _lastCompact = compact;
+    final target = compact ? 0.0 : 1.0;
+    _sidebarController.animateWith(
+      SpringSimulation(_sidebarSpring, _sidebarController.value, target, 0.0),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,21 +112,29 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell> {
     final dark = theme.brightness == Brightness.dark;
     final width = MediaQuery.sizeOf(context).width;
     final compact = _collapsed || width < 1040;
-    final sidebarWidth = compact ? 68.0 : 236.0;
+    _syncSidebarSpring(compact);
     final hairline = scheme.outlineVariant.withOpacity(dark ? 0.24 : 0.42);
 
     return Scaffold(
       backgroundColor: scheme.surface,
       body: Row(
         children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: _silkyCurve,
-            width: sidebarWidth,
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerLow,
-              border: Border(right: BorderSide(color: hairline, width: 1)),
-            ),
+          AnimatedBuilder(
+            animation: _sidebarController,
+            builder: (context, child) {
+              final t = _sidebarController.value.clamp(0.0, 1.0);
+              final currentWidth =
+                  _compactWidth + (_expandedWidth - _compactWidth) * t;
+              return Container(
+                width: currentWidth,
+                clipBehavior: Clip.hardEdge,
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerLow,
+                  border: Border(right: BorderSide(color: hairline, width: 1)),
+                ),
+                child: child,
+              );
+            },
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -224,6 +271,8 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell> {
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 420),
                             child: _CommandSearchPill(
+                              currentQuery: widget.currentQuery,
+                              onClear: widget.onClearQuery,
                               onTap: widget.onOpenSearch,
                             ),
                           ),
@@ -557,9 +606,15 @@ class _DesktopNavTileState extends State<_DesktopNavTile> {
 }
 
 class _CommandSearchPill extends StatefulWidget {
-  const _CommandSearchPill({required this.onTap});
+  const _CommandSearchPill({
+    required this.onTap,
+    this.currentQuery = '',
+    this.onClear,
+  });
 
   final VoidCallback onTap;
+  final String currentQuery;
+  final VoidCallback? onClear;
 
   @override
   State<_CommandSearchPill> createState() => _CommandSearchPillState();
@@ -572,6 +627,7 @@ class _CommandSearchPillState extends State<_CommandSearchPill> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final hasQuery = widget.currentQuery.trim().isNotEmpty;
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -590,8 +646,8 @@ class _CommandSearchPillState extends State<_CommandSearchPill> {
                 : scheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: _hovered
-                  ? scheme.primary.withOpacity(0.42)
+              color: _hovered || hasQuery
+                  ? scheme.primary.withOpacity(0.45)
                   : scheme.outlineVariant.withOpacity(dark ? 0.28 : 0.45),
               width: 1,
             ),
@@ -601,39 +657,59 @@ class _CommandSearchPillState extends State<_CommandSearchPill> {
               Icon(
                 Icons.search_rounded,
                 size: 16,
-                color: scheme.onSurfaceVariant,
+                color: hasQuery ? scheme.primary : scheme.onSurfaceVariant,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  T.searchHint,
+                  hasQuery ? widget.currentQuery : T.searchHint,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 13,
-                    color: scheme.onSurfaceVariant.withOpacity(0.82),
+                    fontWeight: hasQuery ? FontWeight.w500 : FontWeight.w400,
+                    color: hasQuery
+                        ? scheme.onSurface
+                        : scheme.onSurfaceVariant.withOpacity(0.82),
                   ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHighest.withOpacity(0.75),
-                  borderRadius: BorderRadius.circular(5),
-                  border: Border.all(
-                    color: scheme.outlineVariant.withOpacity(0.35),
-                    width: 0.8,
+              if (hasQuery && widget.onClear != null)
+                Tooltip(
+                  message: T.clear,
+                  child: GestureDetector(
+                    onTap: widget.onClear,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 15,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHighest.withOpacity(0.75),
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(
+                      color: scheme.outlineVariant.withOpacity(0.35),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Text(
+                    'Ctrl+F',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
-                child: Text(
-                  'Ctrl+F',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
             ],
           ),
         ),

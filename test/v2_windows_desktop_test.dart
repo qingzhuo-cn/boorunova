@@ -9,10 +9,13 @@ import 'package:boorunova/data/repository/server/source_pack_codec.dart';
 import 'package:boorunova/foundation/util/desktop_file_actions.dart';
 import 'package:boorunova/foundation/util/media_gallery_saver.dart';
 import 'package:boorunova/presentation/provider/app_theme.dart';
+import 'package:boorunova/presentation/widgets/common/desktop_smooth_scroll.dart';
 import 'package:boorunova/presentation/widgets/common/desktop_workspace_shell.dart';
+import 'package:boorunova/presentation/widgets/common/master_detail_scaffold.dart';
 import 'package:boorunova/presentation/widgets/media/mpv_engine_bridge.dart';
 import 'package:boorunova/presentation/widgets/timeline/grid_keyboard_navigator.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -175,6 +178,96 @@ void main() {
       await tester.tap(find.byIcon(Icons.refresh_rounded));
       await tester.pump();
       expect(refreshClicked, 1);
+
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('On-demand MasterDetailScaffold hides empty right gap until item selected, then springs open', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      final selected = ValueNotifier<String?>(null);
+      addTearDown(selected.dispose);
+
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: MasterDetailScaffold(
+              showDetailPane: true,
+              selectionListenable: selected,
+              onDismissDetail: () => selected.value = null,
+              master: GestureDetector(
+                onTap: () => selected.value = 'post-42',
+                child: const SizedBox.expand(
+                  key: Key('gallery-canvas'),
+                  child: Center(child: Text('Full Bleed Gallery')),
+                ),
+              ),
+              detailBuilder: (_) => ValueListenableBuilder<String?>(
+                valueListenable: selected,
+                builder: (_, id, __) => Center(child: Text('Inspector $id')),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Launch state: ZERO empty right pane; gallery fills full 1280px width!
+      expect(find.textContaining('Inspector'), findsNothing);
+      expect(tester.getSize(find.byKey(const Key('gallery-canvas'))).width, 1280.0);
+
+      // Click item -> spring drawer smoothly slides in!
+      await tester.tap(find.text('Full Bleed Gallery'));
+      await tester.pumpAndSettle();
+      expect(find.text('Inspector post-42'), findsOneWidget);
+      // Gallery still 1280px wide (zero masonry reflow jank!)
+      expect(tester.getSize(find.byKey(const Key('gallery-canvas'))).width, 1280.0);
+
+      // Dismiss -> spring drawer smoothly retracts and unmounts!
+      selected.value = null;
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Inspector'), findsNothing);
+
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('SmoothScrollController interpolates mouse wheel scroll smoothly', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      final controller = SmoothScrollController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView.builder(
+              controller: controller,
+              itemCount: 80,
+              itemExtent: 50,
+              itemBuilder: (_, i) => Text('Item $i'),
+            ),
+          ),
+        ),
+      );
+
+      final center = tester.getCenter(find.byType(ListView));
+      final pointer = TestPointer(1, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(pointer.hover(center));
+      await tester.sendEventToBinding(pointer.scroll(const Offset(0, 120)));
+      await tester.pump(const Duration(milliseconds: 16));
+      final midOffset = controller.offset;
+      await tester.pumpAndSettle();
+      final endOffset = controller.offset;
+
+      expect(midOffset, greaterThan(0));
+      expect(midOffset, lessThan(endOffset));
+      expect(endOffset, closeTo(138.0, 2.0));
 
       debugDefaultTargetPlatformOverride = null;
     });

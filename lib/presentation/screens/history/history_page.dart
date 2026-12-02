@@ -336,6 +336,8 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
                 )
               : MasterDetailScaffold(
                   showDetailPane: showSplit,
+                  selectionListenable: _inspectedPost,
+                  onDismissDetail: () => _inspectedPost.value = null,
                   detailBuilder: (_) => ValueListenableBuilder<PostSummary?>(
                     valueListenable: _inspectedPost,
                     builder: (ctx, inspected, _) {

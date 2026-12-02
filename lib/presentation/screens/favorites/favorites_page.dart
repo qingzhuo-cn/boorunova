@@ -603,6 +603,8 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage>
             )
           : MasterDetailScaffold(
               showDetailPane: showSplit,
+              selectionListenable: _inspectedPost,
+              onDismissDetail: () => _inspectedPost.value = null,
               detailBuilder: (_) => ValueListenableBuilder<BooruPost?>(
                 valueListenable: _inspectedPost,
                 builder: (ctx, inspected, _) {

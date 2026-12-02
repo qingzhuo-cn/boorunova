@@ -6,12 +6,14 @@ import 'package:boorunova/data/repository/favorites/user_favorite_repo.dart';
 import 'package:boorunova/data/repository/server/user_server_repo.dart';
 import 'package:boorunova/data/repository/tags_dict/tag_translation_repo.dart';
 import 'package:boorunova/foundation/entitlement/entitlement_gate.dart';
+import 'package:boorunova/foundation/util/desktop_file_actions.dart';
 import 'package:boorunova/foundation/util/image_decode.dart';
 import 'package:boorunova/foundation/util/image_downloader.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:boorunova/presentation/provider/app_settings.dart';
 import 'package:boorunova/presentation/provider/booru/media_repository.dart';
 import 'package:boorunova/presentation/widgets/common/collection_picker_sheet.dart';
+import 'package:boorunova/presentation/widgets/common/desktop_smooth_scroll.dart';
 import 'package:boorunova/presentation/widgets/common/download_feedback.dart';
 import 'package:boorunova/presentation/widgets/common/media_actions.dart';
 import 'package:boorunova/presentation/widgets/common/post_actions_helper.dart';
@@ -49,17 +51,37 @@ class PostInspectorPane extends ConsumerStatefulWidget {
 }
 
 class _PostInspectorPaneState extends ConsumerState<PostInspectorPane> {
+  final ScrollController _scrollController = SmoothScrollController();
   String? _commentsLoadedKey;
   Future<List<PostComment>>? _commentsFuture;
+  PostSummary? _retainedPost;
+
+  @override
+  void initState() {
+    super.initState();
+    _retainedPost = widget.post;
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(covariant PostInspectorPane oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.post != null) {
+      _retainedPost = widget.post;
+    }
     final oldKey = oldWidget.post == null ? null : postKeyOf(oldWidget.post!);
     final newKey = widget.post == null ? null : postKeyOf(widget.post!);
     if (oldKey != newKey) {
       _commentsLoadedKey = null;
       _commentsFuture = null;
+      if (_scrollController.hasClients) {
+        _scrollController.jumpTo(0);
+      }
     }
   }
 
@@ -113,7 +135,9 @@ class _PostInspectorPaneState extends ConsumerState<PostInspectorPane> {
 
   @override
   Widget build(BuildContext context) {
-    final post = widget.post;
+    // 桌面抽屉收回动画期间保留上一条已选中内容，避免滑出时闪现空白占位提示。
+    final post = widget.post ??
+        (DesktopFileActions.isDesktop ? _retainedPost : null);
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
 
@@ -181,101 +205,139 @@ class _PostInspectorPaneState extends ConsumerState<PostInspectorPane> {
 
     return Material(
       color: cs.surface,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 6, 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '#${post.id}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                if (widget.onOpenViewer != null)
-                  IconButton(
-                    icon: const Icon(Icons.open_in_full, size: 18),
-                    tooltip: T.openFullViewer,
-                    visualDensity: VisualDensity.compact,
-                    onPressed: widget.onOpenViewer,
-                  ),
-                if (widget.onClose != null)
-                  IconButton(
-                    icon: const Icon(Icons.close, size: 18),
-                    tooltip: T.cancel,
-                    visualDensity: VisualDensity.compact,
-                    onPressed: widget.onClose,
-                  ),
-              ],
-            ),
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        switchInCurve: const Cubic(0.16, 1.0, 0.3, 1.0),
+        switchOutCurve: Curves.easeOut,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0.035, 0),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
           ),
-          const Divider(height: 1),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-              children: [
-                GestureDetector(
-                  onTap: widget.onOpenViewer,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 340),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          if (imageUrl.isNotEmpty)
-                            ExtendedImage.network(
-                              imageUrl,
-                              headers: headers.isEmpty ? null : headers,
-                              cache: true,
-                              cacheWidth: decodeWidth,
-                              fit: BoxFit.contain,
-                              width: double.infinity,
-                              loadStateChanged: (state) {
-                                if (state.extendedImageLoadState ==
-                                    LoadState.failed) {
-                                  return Container(
-                                    height: 180,
-                                    color: cs.surfaceContainerHighest,
-                                    child: const Center(
-                                      child: Icon(Icons.broken_image_outlined),
-                                    ),
-                                  );
-                                }
-                                return null;
-                              },
-                            )
-                          else
-                            Container(
-                              height: 180,
-                              color: cs.surfaceContainerHighest,
-                              child: const Center(
-                                child: Icon(Icons.image_not_supported_outlined),
-                              ),
-                            ),
-                          if (isVideoOrUgoira)
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withOpacity(0.55),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.play_arrow_rounded,
-                                color: Colors.white,
-                                size: 32,
-                              ),
-                            ),
-                        ],
+        ),
+        child: Column(
+          key: ValueKey<String>(key),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 8, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '#${post.id}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                ),
+                  if (widget.onOpenViewer != null)
+                    IconButton(
+                      icon: const Icon(Icons.open_in_full, size: 18),
+                      tooltip: T.openFullViewer,
+                      visualDensity: VisualDensity.compact,
+                      onPressed: widget.onOpenViewer,
+                    ),
+                  if (widget.onClose != null)
+                    IconButton(
+                      icon: const Icon(Icons.close, size: 18),
+                      tooltip: T.cancel,
+                      visualDensity: VisualDensity.compact,
+                      onPressed: widget.onClose,
+                    ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ListView(
+                controller: _scrollController,
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+                  children: [
+                    MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        onTap: widget.onOpenViewer,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 340),
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                if (imageUrl.isNotEmpty)
+                                  ExtendedImage.network(
+                                    imageUrl,
+                                    headers: headers.isEmpty ? null : headers,
+                                    cache: true,
+                                    cacheWidth: decodeWidth,
+                                    fit: BoxFit.contain,
+                                    width: double.infinity,
+                                    loadStateChanged: (state) {
+                                      if (state.extendedImageLoadState ==
+                                          LoadState.failed) {
+                                        return Container(
+                                          height: 180,
+                                          color: cs.surfaceContainerHighest,
+                                          child: const Center(
+                                            child: Icon(
+                                                Icons.broken_image_outlined),
+                                          ),
+                                        );
+                                      }
+                                      if (state.extendedImageLoadState ==
+                                          LoadState.completed) {
+                                        return TweenAnimationBuilder<double>(
+                                          key: ValueKey(imageUrl),
+                                          tween: Tween(begin: 0.0, end: 1.0),
+                                          duration:
+                                              const Duration(milliseconds: 180),
+                                          curve:
+                                              const Cubic(0.16, 1.0, 0.3, 1.0),
+                                          builder: (_, opacity, child) =>
+                                              Opacity(
+                                            opacity: opacity,
+                                            child: child,
+                                          ),
+                                          child: state.completedWidget,
+                                        );
+                                      }
+                                      return null;
+                                    },
+                                  )
+                                else
+                                  Container(
+                                    height: 180,
+                                    color: cs.surfaceContainerHighest,
+                                    child: const Center(
+                                      child: Icon(
+                                          Icons.image_not_supported_outlined),
+                                    ),
+                                  ),
+                                if (isVideoOrUgoira)
+                                  Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withOpacity(0.55),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.play_arrow_rounded,
+                                      color: Colors.white,
+                                      size: 32,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 6,
@@ -451,6 +513,7 @@ class _PostInspectorPaneState extends ConsumerState<PostInspectorPane> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

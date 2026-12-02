@@ -467,11 +467,31 @@ class _HomePageState extends ConsumerState<HomePage> {
             )
           : HomeContent(favicon: _faviconWidget());
 
+      // 订阅页状态刷新以在顶部命令栏实时显示当前检索词
+      ref.watch(booruPageStateProvider);
+      final activeQuery =
+          ref.read(booruPageStateProvider.notifier).currentQuery;
       return DesktopWorkspaceShell(
         activeServer: _activeServer,
         incognitoActive: incognitoActive,
         onDisableIncognito: () =>
             ref.read(settingsProvider.notifier).setIncognitoMode(false),
+        currentQuery: activeQuery,
+        onClearQuery: activeQuery.isEmpty
+            ? null
+            : () {
+                final settings = ref.read(settingsProvider);
+                final prefs = ref
+                    .read(userServerRepoProvider)
+                    .preferencesOf(_activeServer?.id);
+                ref.read(booruPageStateProvider.notifier).search(
+                      '',
+                      rating: effectiveRatingForServer(
+                        settings: settings,
+                        preferences: prefs,
+                      ),
+                    );
+              },
         onOpenServerSwitcher: _openServerSwitcherAt,
         onOpenSearch: () => context.push('/search'),
         onOpenAggregatedSearch: () => context.push('/search/aggregate'),

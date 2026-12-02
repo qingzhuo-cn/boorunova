@@ -11,6 +11,7 @@ import 'package:boorunova/foundation/entitlement/entitlement_gate.dart';
 import 'package:boorunova/foundation/network/cloudflare.dart';
 import 'package:boorunova/foundation/network/download_network_policy.dart';
 import 'package:boorunova/foundation/util/batch_ops.dart';
+import 'package:boorunova/foundation/util/desktop_file_actions.dart';
 import 'package:boorunova/foundation/util/download_orchestrator.dart';
 import 'package:boorunova/foundation/util/download_queue.dart';
 import 'package:boorunova/foundation/util/image_decode.dart';
@@ -26,6 +27,7 @@ import 'package:boorunova/presentation/screens/home/search/search_bar.dart';
 import 'package:boorunova/presentation/screens/settings/cloudflare_verification_dialog.dart';
 import 'package:boorunova/presentation/widgets/common/app_placeholders.dart';
 import 'package:boorunova/presentation/widgets/common/collection_picker_sheet.dart';
+import 'package:boorunova/presentation/widgets/common/desktop_smooth_scroll.dart';
 import 'package:boorunova/presentation/widgets/common/download_feedback.dart';
 import 'package:boorunova/presentation/widgets/common/glass.dart';
 import 'package:boorunova/presentation/widgets/common/master_detail_scaffold.dart';
@@ -65,7 +67,7 @@ class _HomeContentState extends ConsumerState<HomeContent> {
   final _searchCollapsed = ValueNotifier<bool>(false);
   final _inspectedPost = ValueNotifier<PostSummary?>(null);
   final _focusedIndex = ValueNotifier<int?>(null);
-  final _scrollController = ScrollController();
+  final _scrollController = SmoothScrollController();
   final ScrollVelocityTracker _velocityTracker = ScrollVelocityTracker();
   StreamSubscription<Uri>? _cfVerifiedSub;
 
@@ -338,12 +340,15 @@ class _HomeContentState extends ConsumerState<HomeContent> {
       settingsProvider.select((settings) => settings.masterDetailSplit),
     );
     final screenWidth = MediaQuery.sizeOf(context).width;
+    final isDesktopCanvas =
+        DesktopFileActions.isDesktop && screenWidth >= 820;
     final showSplit = useMasterDetailLayout(
       width: screenWidth,
       enabled: masterDetailSplit,
     );
-    final masterWidth = showSplit
-        ? (screenWidth - 390).clamp(320.0, screenWidth)
+    // 桌面端右侧详情改为点击图片后按需滑出，画廊本身始终 100% 铺满内容区（只扣左侧边栏）。
+    final masterWidth = isDesktopCanvas
+        ? (screenWidth - 236).clamp(320.0, screenWidth)
         : screenWidth;
     final effectiveGridCols = responsiveGridColumns(
       userColumns: gridCols,
@@ -690,15 +695,20 @@ class _HomeContentState extends ConsumerState<HomeContent> {
                       ),
                     ),
                     SliverPadding(
-                      // 底部留白让最后一排内容能滚出悬浮玻璃栏
+                      // 移动端底部留白避开悬浮玻璃搜索栏；桌面端顶部已有指令栏，底部只留轻量呼吸边距
                       padding: isVideoSite
                           ? EdgeInsets.fromLTRB(
                               videoLayout == 'grid' ? 12 : 14,
                               2,
                               videoLayout == 'grid' ? 12 : 14,
-                              104 + bottomInset,
+                              (isDesktopCanvas ? 28 : 104) + bottomInset,
                             )
-                          : EdgeInsets.fromLTRB(10, 0, 10, 96 + bottomInset),
+                          : EdgeInsets.fromLTRB(
+                              isDesktopCanvas ? 16 : 10,
+                              isDesktopCanvas ? 4 : 0,
+                              isDesktopCanvas ? 16 : 10,
+                              (isDesktopCanvas ? 28 : 96) + bottomInset,
+                            ),
                       sliver: isVideoSite
                           ? VideoFeed(
                               key: ValueKey('video_$videoLayout'),
@@ -823,7 +833,8 @@ class _HomeContentState extends ConsumerState<HomeContent> {
             ),
           ),
         ),
-        // 底部悬浮玻璃搜索栏：内容从玻璃下方滚过，模糊才有实际效果；宽屏限制最大宽度避免拉得过长
+        // 移动端底部悬浮玻璃搜索栏；桌面端工作区顶部已有指令搜索栏，避免上下双搜索栏重复堆叠
+        if (!isDesktopCanvas)
         Positioned(
           left: 14,
           right: 14,
@@ -893,7 +904,7 @@ class _HomeContentState extends ConsumerState<HomeContent> {
           Positioned(
             left: 12,
             right: 12,
-            bottom: 84 + bottomInset,
+            bottom: (isDesktopCanvas ? 18 : 84) + bottomInset,
             child: GlassContainer(
               borderRadius: BorderRadius.circular(20),
               child: _BatchActionBar(
@@ -953,6 +964,8 @@ class _HomeContentState extends ConsumerState<HomeContent> {
       },
       child: MasterDetailScaffold(
         showDetailPane: showSplit,
+        selectionListenable: _inspectedPost,
+        onDismissDetail: () => _inspectedPost.value = null,
         master: masterPane,
         detailBuilder: (_) => ValueListenableBuilder<PostSummary?>(
         valueListenable: _inspectedPost,

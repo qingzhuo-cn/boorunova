@@ -20,6 +20,7 @@ import 'package:boorunova/presentation/widgets/common/app_placeholders.dart';
 import 'package:boorunova/presentation/widgets/common/batch_download_action.dart';
 import 'package:boorunova/presentation/widgets/common/cached_booru_image.dart';
 import 'package:boorunova/presentation/widgets/common/collection_picker_sheet.dart';
+import 'package:boorunova/presentation/widgets/common/desktop_smooth_scroll.dart';
 import 'package:boorunova/presentation/widgets/common/master_detail_scaffold.dart';
 import 'package:boorunova/presentation/widgets/common/post_actions_helper.dart';
 import 'package:boorunova/presentation/widgets/common/post_quick_actions.dart';
@@ -111,7 +112,7 @@ class _ExploreTabState extends ConsumerState<_ExploreTab>
   /// 单页条数。探索不是「翻到第几页」，只按声明上限拉，超出交给翻页。
   static const int _pageSize = 60;
 
-  final _scrollController = ScrollController();
+  final _scrollController = SmoothScrollController();
   final _inspectedPost = ValueNotifier<PostSummary?>(null);
   final Set<String> _revealedBlockedKeys = <String>{};
   List<PostSummary> _posts = [];
@@ -455,6 +456,8 @@ class _ExploreTabState extends ConsumerState<_ExploreTab>
 
     return MasterDetailScaffold(
       showDetailPane: showSplit,
+      selectionListenable: _inspectedPost,
+      onDismissDetail: () => _inspectedPost.value = null,
       detailBuilder: (_) => ValueListenableBuilder<PostSummary?>(
         valueListenable: _inspectedPost,
         builder: (ctx, inspected, _) {
