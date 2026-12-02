@@ -8,6 +8,18 @@ import 'package:boorunova/data/repository/booru/entity/post.dart';
 class ZerochanParser {
   ZerochanParser._();
 
+  /// 缩略图目前返回 `.avif`，Windows Skia 与部分旧版 Android 默认不含 AVIF 解码器；
+  /// 同路径 `.jpg` 稳定返回 200 JPEG。
+  static String _normalizeThumbnailUrl(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return trimmed;
+    final lower = trimmed.toLowerCase();
+    if (lower.endsWith('.avif')) {
+      return '${trimmed.substring(0, trimmed.length - 5)}.jpg';
+    }
+    return trimmed;
+  }
+
   static List<BooruPost> parsePosts(
     String serverId,
     Map<String, dynamic> json, {
@@ -16,7 +28,7 @@ class ZerochanParser {
     return parseEach(asMapList(json['items']), (post) {
       final id = asStr(post['id']);
       final file = asStr(post['file']);
-      final thumbnail = asStr(post['thumbnail']);
+      final thumbnail = _normalizeThumbnailUrl(asStr(post['thumbnail']));
       final width = asInt(post['width']);
       final height = asInt(post['height']);
       final tags = asStrList(post['tags']);

@@ -217,5 +217,81 @@ void main() {
       expect(postProcessHits, 1);
       expect(visited, contains('GET /search/results/?tags=77&page=2'));
     });
+
+    test('supports modern E-Shuushuu /api/v1/images JSON API and tag lookup', () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+
+      server.listen((req) async {
+        req.response.headers.contentType = ContentType.json;
+        if (req.uri.path == '/api/v1/tags') {
+          req.response.write(jsonEncode({
+            'total': 1,
+            'tags': [
+              {'tag_id': 143, 'title': 'smile', 'type': 1, 'usage_count': 355521},
+            ],
+          }));
+        } else if (req.uri.path == '/api/v1/images') {
+          final tagged = req.uri.queryParameters['tags'];
+          req.response.write(jsonEncode({
+            'total': tagged == '143' ? 50 : 1092797,
+            'page': 1,
+            'per_page': 20,
+            'images': [
+              {
+                'image_id': 1124210,
+                'width': 1801,
+                'height': 2560,
+                'md5_hash': 'b1a9d9536fce2d2b6b8f823bd8790cc4',
+                'favorites': 3,
+                'source_url': 'https://example.org/art',
+                'user': {'username': 'Housekino'},
+                'url': 'https://cdn.e-shuushuu.net/fullsize/2026-12-02-1124210.jpg',
+                'thumbnail_url': 'https://cdn.e-shuushuu.net/thumbs/2026-12-02-1124210.webp',
+                'large_url': 'https://cdn.e-shuushuu.net/large/2026-12-02-1124210.jpg',
+                'tags': [
+                  {'tag_id': 1, 'title': 'Odayaka', 'type': 3, 'type_name': 'Artist'},
+                  {'tag_id': 2, 'title': 'Original', 'type': 2, 'type_name': 'Source'},
+                  {'tag_id': 3, 'title': 'Hana', 'type': 4, 'type_name': 'Character'},
+                  {'tag_id': 143, 'title': 'smile', 'type': 1, 'type_name': 'Theme'},
+                ],
+              },
+            ],
+          }));
+        } else {
+          req.response.statusCode = 404;
+        }
+        await req.response.close();
+      });
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final registry = container.read(booruRegistryProvider);
+      final baseUrl = 'http://127.0.0.1:${server.port}';
+
+      final repo = registry.createRepository(
+        BooruType.eshuushuu,
+        baseUrl: baseUrl,
+        serverId: 'esh_v1',
+      ) as EshuushuuRepository;
+      addTearDown(repo.dispose);
+
+      final home = await repo.searchPosts(const BooruQuery(tags: '', page: 1, limit: 20));
+      expect(home.posts, hasLength(1));
+      expect(home.hasMore, isTrue);
+      final p = home.posts.single;
+      expect(p.id, '1124210');
+      expect(p.thumbnailUrl, 'https://cdn.e-shuushuu.net/thumbs/2026-12-02-1124210.webp');
+      expect(p.sampleUrl, 'https://cdn.e-shuushuu.net/large/2026-12-02-1124210.jpg');
+      expect(p.originalUrl, 'https://cdn.e-shuushuu.net/fullsize/2026-12-02-1124210.jpg');
+      expect(p.tagArtist, ['Odayaka']);
+      expect(p.tagCopyright, ['Original']);
+      expect(p.tagCharacter, ['Hana']);
+      expect(p.tagGeneral, ['smile']);
+
+      final searched = await repo.searchPosts(const BooruQuery(tags: 'smile', page: 1, limit: 20));
+      expect(searched.posts, hasLength(1));
+      expect(await repo.suggestTags('smi'), ['smile']);
+    });
   });
 }

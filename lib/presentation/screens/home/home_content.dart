@@ -468,7 +468,10 @@ class _HomeContentState extends ConsumerState<HomeContent> {
                           final host = uri?.host.toLowerCase() ?? '';
                           if (uri == null ||
                               host.isEmpty ||
-                              !challengedHosts.contains(host)) {
+                              !CloudflareChallengeBus.isHostChallenged(
+                                host,
+                                challengedHosts,
+                              )) {
                             return const SizedBox.shrink();
                           }
                           return _CloudflareChallengeBanner(

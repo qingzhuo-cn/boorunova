@@ -29,7 +29,8 @@ class Zerochan extends Booru {
 
   @override
   Map<String, String> get defaultHeaders => {
-        'User-Agent': 'BooruNova/1.0',
+        // Zerochan 明确要求公开 API 带应用标识 UA；使用浏览器 UA 会触发 nginx 503 浏览器校验页。
+        'User-Agent': 'BooruNova/2.0 (Zerochan client)',
         'Accept': 'application/json',
       };
 

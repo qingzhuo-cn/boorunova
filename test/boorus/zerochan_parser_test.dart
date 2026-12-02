@@ -1,4 +1,5 @@
 import 'package:boorunova/boorus/zerochan/parser/zerochan_parser.dart';
+import 'package:boorunova/boorus/zerochan/zerochan_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -101,6 +102,42 @@ void main() {
       expect(posts.first.id, '1');
       expect(posts.first.tags, isEmpty);
       expect(posts.first.width, 0);
+    });
+
+    test('Zerochan s3 .avif 缩略图回退为 .jpg 以兼容 Windows Skia', () {
+      final posts = ZerochanParser.parsePosts(
+        serverId,
+        {
+          'items': [
+            {
+              'id': '4740102',
+              'thumbnail': 'https://s3.zerochan.net/240/02/02/4740102.avif',
+              'width': '1620',
+              'height': '2880',
+              'tags': ['Female'],
+            },
+          ],
+        },
+        baseUrl: 'https://www.zerochan.net',
+      );
+      expect(
+        posts.single.thumbnailUrl,
+        'https://s3.zerochan.net/240/02/02/4740102.jpg',
+      );
+    });
+
+    test('decodeItemsPayload 可从 Zerochan 异常 500 混排响应提取 items JSON', () {
+      const broken = '{\n'
+          '{\n'
+          '  "items": [\n'
+          '    {"id": "4740102", "tag": "A {b} \\"c\\"", "thumbnail": "https://s3.zerochan.net/240/02/02/4740102.avif"}\n'
+          '  ]\n'
+          '}<p id="browse-filters">trailing html</p>\n}';
+      final decoded = ZerochanRepository.decodeItemsPayload(broken);
+      expect(decoded, isNotNull);
+      expect(decoded!['items'], hasLength(1));
+      expect((decoded['items'] as List).first['id'], '4740102');
+      expect(ZerochanRepository.decodeItemsPayload('<html>500 error</html>'), isNull);
     });
   });
 }

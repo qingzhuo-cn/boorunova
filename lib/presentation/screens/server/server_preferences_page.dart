@@ -5,7 +5,6 @@ import 'package:boorunova/data/repository/server/entity/server.dart';
 import 'package:boorunova/data/repository/server/entity/server_preferences.dart';
 import 'package:boorunova/data/repository/server/user_server_repo.dart';
 import 'package:boorunova/foundation/network/cloudflare.dart';
-import 'package:boorunova/foundation/network/dio_factory.dart';
 import 'package:boorunova/foundation/util/download_paths.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:boorunova/presentation/provider/app_settings.dart';
@@ -91,15 +90,19 @@ class _ServerPreferencesPageState extends ConsumerState<ServerPreferencesPage> {
   Future<void> _openWebViewCookieHelper(BooruServer server) async {
     final uri = Uri.tryParse(server.baseUrl);
     if (uri == null) return;
-    final effectiveUa =
-        DioFactory.resolveUserAgentForEngine(server.type, _preferences);
+    // 仅在用户显式配置了自定义 UA 时强制覆盖 WebView UA；其余场景交给验证窗使用
+    // 平台原生浏览器 UA（Windows 上即真实 Edge WebView2 UA），避免与 Client Hints 冲突。
+    final explicitCustomUa = _preferences.uaMode == 'custom' &&
+            _preferences.customUserAgent.trim().isNotEmpty
+        ? _preferences.customUserAgent.trim()
+        : null;
     final ok = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => CloudflareVerificationDialog(
         uri: uri,
         captureAllCookies: true,
-        customUserAgent: effectiveUa,
+        customUserAgent: explicitCustomUa,
       ),
     );
     if ((ok ?? false) && mounted) {

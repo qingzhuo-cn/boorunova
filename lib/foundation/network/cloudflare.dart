@@ -14,6 +14,15 @@ import 'package:flutter/foundation.dart';
 class CloudflareChallengeDetector {
   CloudflareChallengeDetector._();
 
+  static String _extractText(Object? body) {
+    if (body is String) return body.toLowerCase();
+    if (body is List<int> && body.isNotEmpty) {
+      final slice = body.length > 4096 ? body.sublist(0, 4096) : body;
+      return utf8.decode(slice, allowMalformed: true).toLowerCase();
+    }
+    return '';
+  }
+
   static bool isChallengeResponse({
     required int? statusCode,
     Map<String, dynamic>? headers,
@@ -27,13 +36,21 @@ class CloudflareChallengeDetector {
         entry.key.toLowerCase(): entry.value.toString().toLowerCase(),
     };
     final mitigated = normalized['cf-mitigated'] ?? '';
-    final text = body is String ? body.toLowerCase() : '';
-    final hasMarker = text.contains('just a moment') ||
+    final text = _extractText(body);
+    final hasCloudflareMarker = text.contains('just a moment') ||
         text.contains('cf-chl') ||
+        text.contains('_cf_chl_opt') ||
         text.contains('challenge-platform') ||
         text.contains('cf-turnstile') ||
-        text.contains('attention required');
-    return mitigated.contains('challenge') || hasMarker;
+        text.contains('challenges.cloudflare.com') ||
+        text.contains('attention required') ||
+        text.contains('enable javascript and cookies to continue');
+    final hasGenericBrowserCheck =
+        (text.contains('checking browser') && text.contains('cookies')) ||
+            text.contains('ddos-guard');
+    return mitigated.contains('challenge') ||
+        hasCloudflareMarker ||
+        hasGenericBrowserCheck;
   }
 
   static bool isChallenge(DioException error) => isChallengeResponse(
@@ -100,12 +117,36 @@ class CloudflareChallengeBus {
     _controller.add(CloudflareChallengeEvent(uri));
   }
 
+  /// 判断站点 host 是否命中当前处于挑战中的域名（兼容 `www.` 前缀差异）。
+  static bool isHostChallenged(String host, Set<String> activeHosts) {
+    final normalized = host.trim().toLowerCase();
+    if (normalized.isEmpty || activeHosts.isEmpty) return false;
+    if (activeHosts.contains(normalized)) return true;
+    final stripped = normalized.startsWith('www.')
+        ? normalized.substring(4)
+        : normalized;
+    for (final candidate in activeHosts) {
+      final c = candidate.trim().toLowerCase();
+      if (c == stripped || c == 'www.$stripped') return true;
+      if (c.startsWith('www.') && c.substring(4) == stripped) return true;
+    }
+    return false;
+  }
+
   /// 验证通过后清除活跃挑战标记并广播给订阅方触发自动重试。
   static void notifyVerified(Uri uri) {
     final host = uri.host.toLowerCase();
-    if (host.isNotEmpty && activeChallengeHosts.value.contains(host)) {
-      final next = Set<String>.from(activeChallengeHosts.value)..remove(host);
-      activeChallengeHosts.value = next;
+    if (host.isNotEmpty && activeChallengeHosts.value.isNotEmpty) {
+      final stripped = host.startsWith('www.') ? host.substring(4) : host;
+      final next = activeChallengeHosts.value.where((h) {
+        final lower = h.toLowerCase();
+        return lower != host &&
+            lower != stripped &&
+            lower != 'www.$stripped';
+      }).toSet();
+      if (next.length != activeChallengeHosts.value.length) {
+        activeChallengeHosts.value = next;
+      }
     }
     _verifiedController.add(uri);
   }
@@ -308,6 +349,8 @@ class CloudflareInterceptor extends Interceptor {
         options.headers['Cookie'] = cookie;
         final savedUa = CloudflareCookieStore.userAgentFor(options.uri);
         if (savedUa != null && savedUa.isNotEmpty) {
+          options.headers
+              .removeWhere((key, _) => key.toLowerCase() == 'user-agent');
           options.headers['User-Agent'] = savedUa;
         }
       }

@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (c) 2026 BooruNova contributors
 
+import 'dart:convert';
+
 import 'package:boorunova/boorus/engine/base_booru_repository.dart';
 import 'package:boorunova/boorus/engine/booru_repository.dart';
 import 'package:boorunova/boorus/eshuushuu/parser/eshuushuu_parser.dart';
 import 'package:dio/dio.dart';
 
-/// E-Shuushuu HTML 仓库：首页分页 `/ ?page=N`，搜索先 `POST /search/process/`
-/// 获取重定向结果路径并缓存，翻页直接复用缓存路径。
+/// E-Shuushuu 仓库：优先使用新版 `/api/v1/images` + `/api/v1/tags` JSON API，
+/// 遇到旧版 HTML 镜像时自动回退到传统 HTML 解析。
 class EshuushuuRepository extends BaseBooruRepository {
   EshuushuuRepository({
     required super.dio,
@@ -20,6 +22,8 @@ class EshuushuuRepository extends BaseBooruRepository {
   int get maxPageSize => kMaxPageSize;
 
   final Map<String, String> _searchPathCache = <String, String>{};
+  final Map<String, int?> _tagIdCache = <String, int?>{};
+  bool _apiUnavailable = false;
 
   @override
   Future<BooruPageResult> searchPosts(BooruQuery query) async {
@@ -31,13 +35,175 @@ class EshuushuuRepository extends BaseBooruRepository {
         .map((t) => t.replaceAll('_', ' '))
         .toList();
 
+    if (!_apiUnavailable) {
+      final apiResult = await _trySearchViaApi(
+        rawTags: rawTags,
+        page: query.page,
+        limit: limit,
+        cancelToken: query.cancelToken,
+      );
+      if (apiResult != null) return apiResult;
+    }
+
+    return _searchViaLegacyHtml(
+      rawTags: rawTags,
+      page: query.page,
+      limit: limit,
+      cancelToken: query.cancelToken,
+    );
+  }
+
+  Future<BooruPageResult?> _trySearchViaApi({
+    required List<String> rawTags,
+    required int page,
+    required int limit,
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final tagIds = <int>[];
+      for (final tag in rawTags) {
+        final id = await _resolveTagId(tag, cancelToken: cancelToken);
+        if (id == null) {
+          if (_apiUnavailable) return null;
+          // 站点支持 API 但没有该标签：直接返回空页，不回退 HTML
+          return const BooruPageResult(posts: [], hasMore: false);
+        }
+        tagIds.add(id);
+      }
+
+      final params = <String, dynamic>{
+        'page': page,
+        'per_page': limit,
+        if (tagIds.isNotEmpty) 'tags': tagIds.join(','),
+      };
+      final resp = await dio.get<dynamic>(
+        '/api/v1/images',
+        queryParameters: params,
+        options: Options(
+          headers: const {'Accept': 'application/json'},
+          responseType: ResponseType.plain,
+          validateStatus: (status) =>
+              status == 200 || status == 404 || status == 405,
+        ),
+        cancelToken: cancelToken,
+      );
+      if (resp.statusCode != 200) {
+        if (resp.statusCode == 404 || resp.statusCode == 405) {
+          _apiUnavailable = true;
+        }
+        return null;
+      }
+
+      final map = _decodeJsonMap(resp.data);
+      if (map == null || map['images'] is! List) {
+        // 返回 HTML 或非 v1 JSON：标记回退旧版 HTML 解析
+        _apiUnavailable = true;
+        return null;
+      }
+
+      final posts = EshuushuuParser.parseApiList(
+        serverId,
+        dio.options.baseUrl,
+        map,
+        limit: limit,
+      );
+      final total = (map['total'] as num?)?.toInt();
+      final hasMore = total != null
+          ? (page * limit) < total && posts.isNotEmpty
+          : posts.length >= limit;
+      return BooruPageResult(
+        posts: posts.map((p) => p.toSummary(serverId)).toList(),
+        hasMore: hasMore,
+      );
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.cancel) rethrow;
+      // 仅在 404/405 协议不支持时静默回退；网络错误或 WAF 挑战继续上抛。
+      final code = e.response?.statusCode;
+      if (code == 404 || code == 405) {
+        _apiUnavailable = true;
+        return null;
+      }
+      rethrow;
+    }
+  }
+
+  Future<int?> _resolveTagId(String tag, {CancelToken? cancelToken}) async {
+    final key = tag.trim().toLowerCase();
+    if (_tagIdCache.containsKey(key)) return _tagIdCache[key];
+
+    final resp = await dio.get<dynamic>(
+      '/api/v1/tags',
+      queryParameters: {'search': tag, 'per_page': 20},
+      options: Options(
+        headers: const {'Accept': 'application/json'},
+        responseType: ResponseType.plain,
+        validateStatus: (status) => status != null && status < 500,
+      ),
+      cancelToken: cancelToken,
+    );
+    if (resp.statusCode != 200) {
+      if (resp.statusCode == 404 || resp.statusCode == 405) {
+        _apiUnavailable = true;
+      }
+      return null;
+    }
+    final map = _decodeJsonMap(resp.data);
+    final rawList = map?['tags'];
+    if (rawList is! List) {
+      _apiUnavailable = true;
+      return null;
+    }
+
+    int? exactId;
+    int exactUsage = -1;
+    int? bestId;
+    int bestUsage = -1;
+    for (final item in rawList) {
+      if (item is! Map) continue;
+      final id = (item['tag_id'] as num?)?.toInt();
+      if (id == null) continue;
+      final title = item['title']?.toString().trim().toLowerCase() ?? '';
+      final usage = (item['usage_count'] as num?)?.toInt() ?? 0;
+      if (title == key && usage > exactUsage) {
+        exactId = id;
+        exactUsage = usage;
+      }
+      if (usage > bestUsage) {
+        bestId = id;
+        bestUsage = usage;
+      }
+    }
+    final resolved = exactId ?? bestId;
+    _tagIdCache[key] = resolved;
+    return resolved;
+  }
+
+  static Map<String, dynamic>? _decodeJsonMap(Object? raw) {
+    if (raw is Map) return Map<String, dynamic>.from(raw);
+    if (raw is! String) return null;
+    final trimmed = raw.trim();
+    if (!trimmed.startsWith('{')) return null;
+    try {
+      final decoded = jsonDecode(trimmed);
+      return decoded is Map ? Map<String, dynamic>.from(decoded) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<BooruPageResult> _searchViaLegacyHtml({
+    required List<String> rawTags,
+    required int page,
+    required int limit,
+    CancelToken? cancelToken,
+  }) async {
     String html;
     if (rawTags.isEmpty) {
       final resp = await dio.get(
         '/',
-        queryParameters: query.page > 1 ? {'page': query.page} : null,
+        queryParameters: page > 1 ? {'page': page} : null,
         options: Options(responseType: ResponseType.plain),
-        cancelToken: query.cancelToken,
+        cancelToken: cancelToken,
       );
       html = resp.data?.toString() ?? '';
     } else {
@@ -55,16 +221,16 @@ class EshuushuuRepository extends BaseBooruRepository {
             followRedirects: false,
             validateStatus: (status) => status != null && status < 400,
           ),
-          cancelToken: query.cancelToken,
+          cancelToken: cancelToken,
         );
         final location = procResp.headers.value('location');
         if (location != null && location.isNotEmpty) {
           resultPath = _normalizeResultPath(location);
           _searchPathCache[cacheKey] = resultPath;
           final pageResp = await dio.get(
-            _appendPage(resultPath, query.page),
+            _appendPage(resultPath, page),
             options: Options(responseType: ResponseType.plain),
-            cancelToken: query.cancelToken,
+            cancelToken: cancelToken,
           );
           html = pageResp.data?.toString() ?? '';
         } else {
@@ -73,9 +239,9 @@ class EshuushuuRepository extends BaseBooruRepository {
         }
       } else {
         final pageResp = await dio.get(
-          _appendPage(resultPath, query.page),
+          _appendPage(resultPath, page),
           options: Options(responseType: ResponseType.plain),
-          cancelToken: query.cancelToken,
+          cancelToken: cancelToken,
         );
         html = pageResp.data?.toString() ?? '';
       }
@@ -114,5 +280,39 @@ class EshuushuuRepository extends BaseBooruRepository {
   }
 
   @override
-  Future<List<String>> suggestTags(String query, {int limit = 10}) async => [];
+  Future<List<String>> suggestTags(String query, {int limit = 10}) async {
+    final clean = query.trim().replaceAll('_', ' ');
+    if (clean.isEmpty || _apiUnavailable) return const [];
+    try {
+      final resp = await dio.get<dynamic>(
+        '/api/v1/tags',
+        queryParameters: {'search': clean, 'per_page': limit.clamp(1, 20)},
+        options: Options(
+          headers: const {'Accept': 'application/json'},
+          responseType: ResponseType.plain,
+          validateStatus: (status) =>
+              status == 200 || status == 404 || status == 405,
+        ),
+      );
+      if (resp.statusCode != 200) return const [];
+      final map = _decodeJsonMap(resp.data);
+      final raw = map?['tags'];
+      if (raw is! List) return const [];
+      final out = <String>[];
+      final seen = <String>{};
+      for (final item in raw) {
+        if (item is! Map) continue;
+        final title = item['title']?.toString().trim() ?? '';
+        if (title.isEmpty) continue;
+        final normalized = title.replaceAll(RegExp(r'\s+'), '_');
+        if (seen.add(normalized.toLowerCase())) {
+          out.add(normalized);
+          if (out.length >= limit) break;
+        }
+      }
+      return out;
+    } catch (_) {
+      return const [];
+    }
+  }
 }

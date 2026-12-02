@@ -343,6 +343,10 @@ class RetryInterceptor extends Interceptor {
       case DioExceptionType.receiveTimeout:
         return true;
       case DioExceptionType.badResponse:
+        if (CloudflareChallengeDetector.isChallenge(err)) {
+          // 遇到人机/WAF 挑战时立即停止重试，避免 503/429 退避白等 7 秒才交给验证窗。
+          return false;
+        }
         final status = err.response?.statusCode;
         if (status == 429) return true;
         // 仅对幂等 GET 重试瞬时上游网关错误（502/503/504，CDN 波动常见）

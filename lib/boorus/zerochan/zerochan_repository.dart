@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (c) 2026 BooruNova contributors
 
+import 'dart:convert';
+
 import 'package:boorunova/boorus/engine/base_booru_repository.dart';
 import 'package:boorunova/boorus/engine/booru_repository.dart';
 import 'package:boorunova/boorus/zerochan/parser/zerochan_parser.dart';
+import 'package:dio/dio.dart';
 
 class ZerochanRepository extends BaseBooruRepository
     implements SinglePostRepository {
@@ -27,7 +30,7 @@ class ZerochanRepository extends BaseBooruRepository
     // （item 的 tag 字段为 "Index"）——默认浏览（首页、侧栏头图、探索）
     // 会变成某个角色的图集。
     final path = query.tags.isEmpty ? '/' : '/${_encodeTags(query.tags)}';
-    final response = await dio.get(
+    final response = await dio.get<dynamic>(
       path,
       queryParameters: {
         // 用真实值而不是 null：Dio 可能丢弃 null 参数，导致请求不带 json 标志而返回 HTML。
@@ -35,15 +38,28 @@ class ZerochanRepository extends BaseBooruRepository
         'p': query.page,
         'l': limit,
       },
+      options: Options(
+        // Zerochan 服务端 PHP 列表接口目前存在已知缺陷：在输出有效 `{"items":[...]}`
+        // 前会多输出一个 `{` 并在尾部混入 HTML，同时返回 HTTP 500。
+        // 用 plain 读取并定点提取 `{"items":...}` 对象；若无法提取且为 500，仍按真实错误抛出。
+        responseType: ResponseType.plain,
+        validateStatus: (status) => status == 200 || status == 500,
+      ),
       cancelToken: query.cancelToken,
     );
 
-    final data = response.data;
-    if (data is! Map) {
+    final map = decodeItemsPayload(response.data);
+    if (map == null) {
+      if (response.statusCode == 500) {
+        throw DioException.badResponse(
+          statusCode: 500,
+          requestOptions: response.requestOptions,
+          response: response,
+        );
+      }
       return const BooruPageResult(posts: [], hasMore: false);
     }
 
-    final map = Map<String, dynamic>.from(data);
     final posts = ZerochanParser.parsePosts(serverId, map,
         baseUrl: dio.options.baseUrl);
 
@@ -58,6 +74,62 @@ class ZerochanRepository extends BaseBooruRepository
       posts: posts.map((p) => p.toSummary(serverId)).toList(),
       hasMore: hasMore,
     );
+  }
+
+  /// 从标准 JSON 或 Zerochan 混排响应（`{\n{"items":[...]}<p ...>`）中提取有效 JSON 对象。
+  static Map<String, dynamic>? decodeItemsPayload(Object? raw) {
+    if (raw is Map) {
+      return Map<String, dynamic>.from(raw);
+    }
+    if (raw is! String) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(trimmed);
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    } catch (_) {
+      // Fall through to balanced JSON extraction for malformed Zerochan responses.
+    }
+
+    final itemsIdx = trimmed.indexOf('"items"');
+    if (itemsIdx < 0) return null;
+    final start = trimmed.lastIndexOf('{', itemsIdx);
+    if (start < 0) return null;
+
+    var depth = 0;
+    var inString = false;
+    var escaped = false;
+    for (var i = start; i < trimmed.length; i++) {
+      final ch = trimmed.codeUnitAt(i);
+      if (inString) {
+        if (escaped) {
+          escaped = false;
+        } else if (ch == 0x5C /* \ */) {
+          escaped = true;
+        } else if (ch == 0x22 /* " */) {
+          inString = false;
+        }
+        continue;
+      }
+      if (ch == 0x22 /* " */) {
+        inString = true;
+      } else if (ch == 0x7B /* { */) {
+        depth++;
+      } else if (ch == 0x7D /* } */) {
+        depth--;
+        if (depth == 0) {
+          final slice = trimmed.substring(start, i + 1);
+          try {
+            final decoded = jsonDecode(slice);
+            if (decoded is Map) return Map<String, dynamic>.from(decoded);
+          } catch (_) {
+            return null;
+          }
+          return null;
+        }
+      }
+    }
+    return null;
   }
 
   /// zerochan 的多标签分隔符是**逗号**：实测 `/Solo+Smile?json=1` 返回 404，

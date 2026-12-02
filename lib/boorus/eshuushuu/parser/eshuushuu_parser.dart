@@ -73,6 +73,113 @@ class EshuushuuParser {
 
   static bool hasNextPage(String html) => _nextPageRe.hasMatch(html);
 
+  /// 解析新版 E-Shuushuu `/api/v1/images` JSON 响应。
+  static List<BooruPost> parseApiList(
+    String serverId,
+    String baseUrl,
+    Map<String, dynamic> json, {
+    int limit = 50,
+  }) {
+    final cleanBase = baseUrl.endsWith('/')
+        ? baseUrl.substring(0, baseUrl.length - 1)
+        : baseUrl;
+    final rawImages = json['images'];
+    if (rawImages is! List) return const [];
+
+    final posts = <BooruPost>[];
+    final seenIds = <String>{};
+
+    for (final item in rawImages) {
+      if (posts.length >= limit) break;
+      if (item is! Map) continue;
+      final map = Map<String, dynamic>.from(item);
+      final id = (map['image_id'] ?? map['id'])?.toString().trim() ?? '';
+      if (id.isEmpty || !seenIds.add(id)) continue;
+
+      final originalUrl = _resolveUrl(map['url']?.toString() ?? '', cleanBase);
+      final largeUrl =
+          _resolveUrl(map['large_url']?.toString() ?? '', cleanBase);
+      final mediumUrl =
+          _resolveUrl(map['medium_url']?.toString() ?? '', cleanBase);
+      final thumbnailUrl =
+          _resolveUrl(map['thumbnail_url']?.toString() ?? '', cleanBase);
+      final sampleUrl = largeUrl.isNotEmpty
+          ? largeUrl
+          : (mediumUrl.isNotEmpty ? mediumUrl : originalUrl);
+      if (originalUrl.isEmpty && thumbnailUrl.isEmpty && sampleUrl.isEmpty) {
+        continue;
+      }
+
+      final width = (map['width'] as num?)?.toInt() ?? 0;
+      final height = (map['height'] as num?)?.toInt() ?? 0;
+      final score = (map['favorites'] as num?)?.toInt() ??
+          (map['num_ratings'] as num?)?.toInt() ??
+          0;
+
+      final tagGeneral = <String>[];
+      final tagCopyright = <String>[];
+      final tagArtist = <String>[];
+      final tagCharacter = <String>[];
+
+      final rawTags = map['tags'];
+      if (rawTags is List) {
+        for (final t in rawTags) {
+          if (t is! Map) continue;
+          final title = t['title']?.toString().trim() ?? '';
+          if (title.isEmpty) continue;
+          final normalized = title.replaceAll(RegExp(r'\s+'), '_');
+          final typeNum = (t['type'] as num?)?.toInt();
+          final typeName = t['type_name']?.toString().toLowerCase() ?? '';
+          if (typeNum == 2 || typeName == 'source') {
+            tagCopyright.add(normalized);
+          } else if (typeNum == 3 || typeName == 'artist') {
+            tagArtist.add(normalized);
+          } else if (typeNum == 4 || typeName == 'character') {
+            tagCharacter.add(normalized);
+          } else {
+            tagGeneral.add(normalized);
+          }
+        }
+      }
+
+      final allTags = <String>[
+        ...tagArtist,
+        ...tagCharacter,
+        ...tagCopyright,
+        ...tagGeneral,
+      ];
+      final user = map['user'];
+      final uploader =
+          user is Map ? user['username']?.toString().trim() : null;
+      final source = map['source_url']?.toString().trim();
+      final md5 = map['md5_hash']?.toString().trim();
+
+      posts.add(BooruPost(
+        id: id,
+        serverId: serverId,
+        thumbnailUrl: thumbnailUrl.isNotEmpty ? thumbnailUrl : sampleUrl,
+        sampleUrl: sampleUrl.isNotEmpty ? sampleUrl : thumbnailUrl,
+        originalUrl: originalUrl.isNotEmpty ? originalUrl : sampleUrl,
+        tags: allTags,
+        tagGeneral: tagGeneral,
+        tagArtist: tagArtist,
+        tagCharacter: tagCharacter,
+        tagCopyright: tagCopyright,
+        aspectRatio: width > 0 && height > 0 ? width / height : 1.0,
+        width: width,
+        height: height,
+        rating: 's',
+        score: score,
+        md5: (md5 != null && md5.isNotEmpty) ? md5 : null,
+        source: (source != null && source.isNotEmpty) ? source : null,
+        uploader: (uploader != null && uploader.isNotEmpty) ? uploader : null,
+        postUrl: cleanBase.isEmpty ? null : '$cleanBase/images/$id',
+      ));
+    }
+
+    return posts;
+  }
+
   static List<BooruPost> parseList(
     String serverId,
     String baseUrl,

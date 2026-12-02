@@ -1,11 +1,62 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (c) 2026 BooruNova contributors
 
+import 'dart:async';
+import 'dart:io';
+
+import 'package:boorunova/foundation/database/hive_setup.dart';
 import 'package:boorunova/foundation/network/cloudflare.dart';
 import 'package:boorunova/foundation/network/dio_factory.dart';
+import 'package:boorunova/foundation/network/network_transport.dart';
+import 'package:boorunova/foundation/util/desktop_file_actions.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+
+/// Windows WebView2 共享环境缓存：
+/// 1. 保证 `InAppWebView` 与 `CookieManager` 读写同一个可写 profile 目录；
+/// 2. 同步应用内 HTTP / SOCKS5 代理参数，避免 WebView2 与 Dio 出口 IP 不一致导致 `cf_clearance` 失效。
+class _WindowsWebViewEnvCache {
+  _WindowsWebViewEnvCache._();
+
+  static WebViewEnvironment? _env;
+  static String? _envKey;
+
+  static Future<WebViewEnvironment?> obtain() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.windows) {
+      return null;
+    }
+    final proxy = ProxyConfig.readFromSettings();
+    final proxyArg = proxy.isHttp
+        ? '--proxy-server=http://${proxy.cleanHost}:${proxy.port}'
+        : proxy.isSocks5
+            ? '--proxy-server=socks5://${proxy.cleanHost}:${proxy.port}'
+            : null;
+    final dirPath = HiveSetup.dirPath;
+    final userDataFolder = dirPath.isNotEmpty
+        ? '$dirPath${Platform.pathSeparator}webview2_profile'
+        : null;
+    final key = '${userDataFolder ?? ''}|${proxyArg ?? ''}';
+    if (_env != null && _envKey == key) {
+      return _env;
+    }
+    try {
+      final env = await WebViewEnvironment.create(
+        settings: WebViewEnvironmentSettings(
+          userDataFolder: userDataFolder,
+          additionalBrowserArguments: proxyArg,
+        ),
+      );
+      _env = env;
+      _envKey = key;
+      return env;
+    } catch (e) {
+      debugPrint('WebViewEnvironment.create fallback to default: $e');
+      return null;
+    }
+  }
+}
 
 /// Cloudflare 人工验证与通用站点 WebView 登录抓 Cookie 窗。
 class CloudflareVerificationDialog extends StatefulWidget {
@@ -21,7 +72,8 @@ class CloudflareVerificationDialog extends StatefulWidget {
   /// 为 true 时支持提取全部站点登录会话 Cookie（如单站设置中的「网页登录/过盾」）。
   final bool captureAllCookies;
 
-  /// 与本次 WebView 会话绑定的 User-Agent（默认使用移动端 Chrome UA）。
+  /// 仅当调用方显式要求固定 UA 时指定；Windows 桌面端默认留空以保留原生 Edge WebView2 UA，
+  /// 避免与 `Sec-CH-UA` / `navigator.platform` 冲突导致 Turnstile 死循环。
   final String? customUserAgent;
 
   @override
@@ -31,12 +83,26 @@ class CloudflareVerificationDialog extends StatefulWidget {
 
 class _CloudflareVerificationDialogState
     extends State<CloudflareVerificationDialog> {
+  InAppWebViewController? _controller;
+  WebViewEnvironment? _webViewEnvironment;
+  bool _envReady = false;
   bool _checking = false;
   bool _hasClearance = false;
+  bool _pageLoaded = false;
+  String? _detectedUserAgent;
+  late Uri _currentUri;
+  Timer? _pollTimer;
 
-  String get _effectiveUserAgent {
+  bool get _isWindows =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+
+  /// Windows 桌面端不强行伪装 Android UA：必须让 WebView2 发出与本机 Windows 平台、
+  /// Client Hints (`Sec-CH-UA-Platform`) 与 TLS 指纹完全一致的原生 UA，验证完成后再把
+  /// 实际 `navigator.userAgent` 写回 [CloudflareCookieStore] 供 Dio 复用。
+  String? get _webViewInitialUserAgent {
     final custom = widget.customUserAgent?.trim();
     if (custom != null && custom.isNotEmpty) return custom;
+    if (DesktopFileActions.isDesktop) return null;
     return DioFactory.browserUserAgent;
   }
 
@@ -45,17 +111,105 @@ class _CloudflareVerificationDialogState
   Uri get _verificationUri =>
       widget.uri.replace(path: '/', query: null, fragment: null);
 
-  Future<void> _refreshCookieState() async {
+  CookieManager get _cookieManager => _webViewEnvironment != null
+      ? CookieManager.instance(webViewEnvironment: _webViewEnvironment)
+      : CookieManager.instance();
+
+  @override
+  void initState() {
+    super.initState();
+    _currentUri = _verificationUri;
+    if (_isWindows) {
+      unawaited(_initWindowsEnv());
+    } else {
+      _envReady = true;
+    }
+    // Turnstile 验证常在 iframe/XHR 中写入 cf_clearance 而不触发顶层 onLoadStop，
+    // 定期轻轮询确保通过瞬间立即点亮状态提示。
+    _pollTimer = Timer.periodic(
+      const Duration(milliseconds: 1500),
+      (_) => unawaited(_refreshCookieState()),
+    );
+  }
+
+  Future<void> _initWindowsEnv() async {
+    final env = await _WindowsWebViewEnvCache.obtain();
+    if (!mounted) return;
+    setState(() {
+      _webViewEnvironment = env;
+      _envReady = true;
+    });
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<String> _resolveEffectiveUserAgent() async {
+    final explicit = _webViewInitialUserAgent;
+    if (explicit != null && explicit.isNotEmpty) return explicit;
+    if (_detectedUserAgent != null && _detectedUserAgent!.isNotEmpty) {
+      return _detectedUserAgent!;
+    }
     try {
-      final cookies = await CookieManager.instance().getCookies(
-        url: WebUri(_verificationUri.toString()),
+      final raw = await _controller?.evaluateJavascript(
+        source: 'navigator.userAgent',
       );
+      final ua = raw?.toString().trim() ?? '';
+      if (ua.isNotEmpty && ua != 'null') {
+        _detectedUserAgent = ua;
+        return ua;
+      }
+    } catch (_) {}
+    return DioFactory.browserUserAgent;
+  }
+
+  Future<bool> _isStillOnChallengePage() async {
+    try {
+      final raw = await _controller?.evaluateJavascript(
+        source: 'document.title',
+      );
+      final title = raw?.toString().toLowerCase() ?? '';
+      return title.contains('just a moment') ||
+          title.contains('attention required') ||
+          title.contains('checking browser') ||
+          title.contains('ddos-guard');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<List<Cookie>> _collectCookies() async {
+    final urls = <String>{
+      _verificationUri.toString(),
+      _currentUri.replace(path: '/', query: null, fragment: null).toString(),
+    };
+    final byName = <String, Cookie>{};
+    for (final rawUrl in urls) {
+      try {
+        final list = await _cookieManager.getCookies(url: WebUri(rawUrl));
+        for (final c in list) {
+          if (c.name.isNotEmpty) {
+            byName[c.name] = c;
+          }
+        }
+      } catch (_) {}
+    }
+    return byName.values.toList();
+  }
+
+  Future<void> _refreshCookieState() async {
+    if (!mounted || !_envReady) return;
+    try {
+      final cookies = await _collectCookies();
       if (!mounted) return;
-      setState(() {
-        _hasClearance = widget.captureAllCookies
-            ? cookies.isNotEmpty
-            : cookies.any((c) => c.name == 'cf_clearance');
-      });
+      final hasCf = cookies.any((c) => c.name == 'cf_clearance');
+      final next = widget.captureAllCookies ? cookies.isNotEmpty : hasCf;
+      if (next != _hasClearance) {
+        setState(() => _hasClearance = next);
+      }
     } catch (_) {}
   }
 
@@ -63,33 +217,55 @@ class _CloudflareVerificationDialogState
     if (_checking) return;
     setState(() => _checking = true);
     try {
-      final cookies = await CookieManager.instance().getCookies(
-        url: WebUri(_verificationUri.toString()),
-      );
-      final map = <String, String>{};
+      final cookies = await _collectCookies();
+      final cfMap = <String, String>{};
+      final allMap = <String, String>{};
       for (final cookie in cookies) {
         final name = cookie.name;
         final value = cookie.value?.toString() ?? '';
         if (name.isEmpty || value.isEmpty) continue;
-        if (widget.captureAllCookies ||
-            CloudflareCookieStore.isCloudflareCookieName(name)) {
-          map[name] = value;
+        allMap[name] = value;
+        if (CloudflareCookieStore.isCloudflareCookieName(name)) {
+          cfMap[name] = value;
         }
       }
-      final valid =
-          widget.captureAllCookies ? map.isNotEmpty : map.containsKey('cf_clearance');
-      if (!valid) {
+
+      Map<String, String> toSave;
+      if (widget.captureAllCookies) {
+        toSave = allMap;
+      } else if (cfMap.containsKey('cf_clearance')) {
+        toSave = cfMap;
+      } else if (allMap.isNotEmpty &&
+          _pageLoaded &&
+          !(await _isStillOnChallengePage())) {
+        // 兼容非 Cloudflare 的浏览器挑战（如 nginx 503 Checking browser / DDoS-Guard）
+        toSave = allMap;
+      } else {
+        toSave = const <String, String>{};
+      }
+
+      if (toSave.isEmpty) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(T.cloudflareNoCookie)),
         );
         return;
       }
+
+      final resolvedUa = await _resolveEffectiveUserAgent();
       await CloudflareCookieStore.save(
         widget.uri,
-        map,
-        userAgent: _effectiveUserAgent,
+        toSave,
+        userAgent: resolvedUa,
       );
+      if (_currentUri.host.isNotEmpty &&
+          _currentUri.host.toLowerCase() != widget.uri.host.toLowerCase()) {
+        await CloudflareCookieStore.save(
+          _currentUri,
+          toSave,
+          userAgent: resolvedUa,
+        );
+      }
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } finally {
@@ -97,9 +273,235 @@ class _CloudflareVerificationDialogState
     }
   }
 
+  Widget _buildWebView(ThemeData theme) {
+    if (!_envReady) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return InAppWebView(
+      webViewEnvironment: _webViewEnvironment,
+      initialUrlRequest: URLRequest(url: WebUri(_verificationUri.toString())),
+      initialSettings: InAppWebViewSettings(
+        javaScriptEnabled: true,
+        domStorageEnabled: true,
+        thirdPartyCookiesEnabled: true,
+        useShouldOverrideUrlLoading: false,
+        userAgent: _webViewInitialUserAgent,
+      ),
+      onWebViewCreated: (controller) {
+        _controller = controller;
+      },
+      onUpdateVisitedHistory: (_, url, __) {
+        final parsed = url != null ? Uri.tryParse(url.toString()) : null;
+        if (parsed != null && parsed.host.isNotEmpty) {
+          _currentUri = parsed;
+        }
+        unawaited(_refreshCookieState());
+      },
+      onLoadStop: (controller, url) async {
+        _controller = controller;
+        _pageLoaded = true;
+        final parsed = url != null ? Uri.tryParse(url.toString()) : null;
+        if (parsed != null && parsed.host.isNotEmpty) {
+          _currentUri = parsed;
+        }
+        if (_detectedUserAgent == null) {
+          unawaited(_resolveEffectiveUserAgent());
+        }
+        await _refreshCookieState();
+      },
+    );
+  }
+
+  Widget _buildBody(ThemeData theme, {required bool isDesktop}) {
+    final cs = theme.colorScheme;
+    return Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(16, isDesktop ? 10 : 10, 16, 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Icon(Icons.shield_outlined, size: 18, color: cs.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  T.cloudflareHint,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              if (isDesktop) ...[
+                const SizedBox(width: 8),
+                IconButton(
+                  tooltip: T.desktopRefresh,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  onPressed: () => unawaited(_controller?.reload()),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        Expanded(child: _buildWebView(theme)),
+        const Divider(height: 1),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            child: isDesktop
+                ? Row(
+                    children: [
+                      if (_hasClearance)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: cs.primary.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.check_circle,
+                                  size: 15, color: cs.primary),
+                              const SizedBox(width: 6),
+                              Text(
+                                T.cloudflareDetected,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: cs.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      const Spacer(),
+                      OutlinedButton(
+                        onPressed: () => Navigator.of(context).pop(false),
+                        child: Text(T.cancel),
+                      ),
+                      const SizedBox(width: 10),
+                      FilledButton.icon(
+                        onPressed: _checking ? null : _complete,
+                        icon: _checking
+                            ? const SizedBox(
+                                width: 15,
+                                height: 15,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.verified_user_outlined,
+                                size: 18),
+                        label: Text(T.cloudflareComplete),
+                      ),
+                    ],
+                  )
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_hasClearance)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.check_circle,
+                                  size: 14, color: cs.primary),
+                              const SizedBox(width: 4),
+                              Text(
+                                T.cloudflareDetected,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: cs.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: _checking ? null : _complete,
+                          icon: _checking
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.verified_user_outlined),
+                          label: Text(T.cloudflareComplete),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDesktop = DesktopFileActions.isDesktop &&
+        MediaQuery.sizeOf(context).width >= 760;
+
+    if (isDesktop) {
+      final cs = theme.colorScheme;
+      return Dialog(
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.7)),
+        ),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 32),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 960, maxHeight: 700),
+          child: Column(
+            children: [
+              Container(
+                height: 48,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                color: cs.surfaceContainerHigh,
+                child: Row(
+                  children: [
+                    Icon(Icons.verified_user_outlined,
+                        size: 18, color: cs.primary),
+                    const SizedBox(width: 10),
+                    Text(
+                      T.cloudflareTitle,
+                      style: theme.textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        _currentUri.host,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: cs.onSurfaceVariant),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, size: 18),
+                      tooltip: T.cancel,
+                      onPressed: () => Navigator.of(context).pop(false),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(child: _buildBody(theme, isDesktop: true)),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(T.cloudflareTitle),
@@ -108,87 +510,15 @@ class _CloudflareVerificationDialogState
           tooltip: T.cancel,
           onPressed: () => Navigator.of(context).pop(false),
         ),
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.shield_outlined,
-                    size: 18, color: theme.colorScheme.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    T.cloudflareHint,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: InAppWebView(
-              initialUrlRequest:
-                  URLRequest(url: WebUri(_verificationUri.toString())),
-              initialSettings: InAppWebViewSettings(
-                javaScriptEnabled: true,
-                domStorageEnabled: true,
-                thirdPartyCookiesEnabled: true,
-                useShouldOverrideUrlLoading: false,
-                // cf_clearance 与 UA 绑定：必须和 Dio 请求使用同一个 UA，
-                // 否则验证通过后 API 仍然会判定 cookie 无效。
-                userAgent: _effectiveUserAgent,
-              ),
-              onLoadStop: (_, __) => _refreshCookieState(),
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_hasClearance)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.check_circle,
-                              size: 14, color: theme.colorScheme.primary),
-                          const SizedBox(width: 4),
-                          Text(T.cloudflareDetected,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.primary,
-                              )),
-                        ],
-                      ),
-                    ),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: _checking ? null : _complete,
-                      icon: _checking
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.verified_user_outlined),
-                      label: Text(T.cloudflareComplete),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: T.desktopRefresh,
+            onPressed: () => unawaited(_controller?.reload()),
           ),
         ],
       ),
+      body: _buildBody(theme, isDesktop: false),
     );
   }
 }

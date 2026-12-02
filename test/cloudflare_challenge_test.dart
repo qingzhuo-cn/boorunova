@@ -48,6 +48,28 @@ void main() {
       ),
       isFalse,
     );
+    expect(
+      CloudflareChallengeDetector.isChallengeResponse(
+        statusCode: 503,
+        headers: {'server': 'nginx'},
+        body: '<title>Checking browser...</title>Make sure cookies are enabled',
+      ),
+      isTrue,
+    );
+    expect(
+      CloudflareChallengeDetector.isChallengeResponse(
+        statusCode: 403,
+        body: '<title>Just a moment...</title>'.codeUnits,
+      ),
+      isTrue,
+    );
+    expect(
+      CloudflareChallengeBus.isHostChallenged(
+        'zerochan.net',
+        {'www.zerochan.net'},
+      ),
+      isTrue,
+    );
   });
 
   test('图片请求发送与验证页一致的 Cookie 和 User-Agent', () async {
