@@ -2,6 +2,7 @@
 // Copyright (c) 2026 BooruNova contributors
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -29,6 +30,7 @@ class FlutterDownloadNotificationBackend
 
   @override
   Future<bool> ensureReady({bool requestPermission = false}) async {
+    if (!Platform.isAndroid) return false;
     if (_ready) return true;
     final android = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();

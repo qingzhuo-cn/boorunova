@@ -8,9 +8,9 @@ import 'package:boorunova/data/repository/downloads/user_downloads_repo.dart';
 import 'package:boorunova/foundation/network/dio_factory.dart';
 import 'package:boorunova/foundation/network/download_network_policy.dart';
 import 'package:boorunova/foundation/util/download_paths.dart';
+import 'package:boorunova/foundation/util/media_gallery_saver.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:gal/gal.dart';
 
 typedef OnProgress = void Function(double progress);
 
@@ -228,7 +228,7 @@ class ImageDownloader {
     // 回到应用仍然被判无权限，整个会话的下载都不可用（只有杀进程才恢复）。
     if (_galAccessGranted ?? false) return true;
     try {
-      final ok = await Gal.hasAccess() || await Gal.requestAccess();
+      final ok = await MediaGallerySaver.ensureAccess();
       if (ok) _galAccessGranted = true;
       return ok;
     } catch (_) {
@@ -733,9 +733,9 @@ class ImageDownloader {
       // 按媒体类型分派：mp4/webm 必须走视频集合，否则相册里会出现一条
       // 无法播放的"图片"，或被 MediaStore 直接拒绝而报下载失败。
       if (isVideoFile(url)) {
-        await Gal.putVideo(path);
+        await MediaGallerySaver.saveVideo(path, alreadyPersistent: true);
       } else {
-        await Gal.putImage(path);
+        await MediaGallerySaver.saveImage(path, alreadyPersistent: true);
       }
 
       // 可选导出标签侧车文件（.txt / .json），失败不影响主文件下载结果。

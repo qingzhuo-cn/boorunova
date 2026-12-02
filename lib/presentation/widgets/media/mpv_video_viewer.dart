@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:boorunova/boorus/engine/booru_repository.dart';
+import 'package:boorunova/foundation/util/media_gallery_saver.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:boorunova/presentation/provider/android_integrations.dart';
 import 'package:boorunova/presentation/provider/app_settings.dart';
@@ -15,7 +16,6 @@ import 'package:boorunova/presentation/widgets/media/video_viewer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gal/gal.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
@@ -361,7 +361,7 @@ class _MpvVideoPlayerViewState extends ConsumerState<MpvVideoPlayerView>
         messenger?.showSnackBar(SnackBar(content: Text(T.videoFrameSaveFailed)));
         return;
       }
-      final granted = await Gal.hasAccess() || await Gal.requestAccess();
+      final granted = await MediaGallerySaver.ensureAccess();
       if (!granted) {
         messenger?.showSnackBar(SnackBar(content: Text(T.videoFrameSaveFailed)));
         return;
@@ -372,7 +372,7 @@ class _MpvVideoPlayerViewState extends ConsumerState<MpvVideoPlayerView>
       );
       await tmpFile.writeAsBytes(pngBytes, flush: true);
       try {
-        await Gal.putImage(tmpFile.path);
+        await MediaGallerySaver.saveImage(tmpFile.path);
       } finally {
         if (tmpFile.existsSync()) tmpFile.deleteSync();
       }

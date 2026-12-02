@@ -4,6 +4,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// 解析下载目录：优先用户设置的 [downloadPath]，不可用则回退到默认目录。
@@ -126,13 +127,28 @@ Future<bool> _probeWritableDirectory(String path) async {
   }
 }
 
-/// 默认下载目录：app 专属外部目录（`/Android/data/<pkg>/files/…`）。
-///
-/// 不需要任何存储权限，也不会被系统当缓存回收。取不到时逐级回退到应用文档
-/// 目录，最后才是临时目录（极端情况下至少不崩）。
+/// 默认下载目录：
+/// - Windows 桌面端优先 `%USERPROFILE%\Pictures\BooruNova`，其次系统下载/文档目录；
+/// - Android 使用 app 专属外部目录（`/Android/data/<pkg>/files/…`），无需存储权限且不会被系统当作缓存回收。
 Future<Directory> defaultDownloadDir() async {
+  if (defaultTargetPlatform == TargetPlatform.windows) {
+    final userProfile = Platform.environment['USERPROFILE']?.trim() ?? '';
+    if (userProfile.isNotEmpty) {
+      final picturesDir = Directory(
+        '$userProfile${Platform.pathSeparator}Pictures${Platform.pathSeparator}BooruNova',
+      );
+      try {
+        if (!picturesDir.existsSync()) {
+          await picturesDir.create(recursive: true);
+        }
+        return picturesDir;
+      } catch (_) {}
+    }
+  }
   final providers = <Future<Directory?> Function()>[
-    getExternalStorageDirectory,
+    if (defaultTargetPlatform == TargetPlatform.android)
+      getExternalStorageDirectory,
+    getDownloadsDirectory,
     getApplicationDocumentsDirectory,
   ];
   for (final provider in providers) {

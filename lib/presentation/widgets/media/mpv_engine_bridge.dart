@@ -35,8 +35,16 @@ class MpvEngineBridge {
 }
 
 /// 判断当前会话是否启用 `libmpv` 引擎。
-bool shouldUseMpvVideoEngine(String videoEngineSetting) =>
-    videoEngineSetting == 'mpv' && MpvEngineBridge.isReady;
+/// 桌面端（Windows / Linux / macOS）无系统 `video_player` 实现，就绪时始终走 `libmpv`。
+bool shouldUseMpvVideoEngine(String videoEngineSetting) {
+  if (!MpvEngineBridge.isReady) return false;
+  if (defaultTargetPlatform == TargetPlatform.windows ||
+      defaultTargetPlatform == TargetPlatform.linux ||
+      defaultTargetPlatform == TargetPlatform.macOS) {
+    return true;
+  }
+  return videoEngineSetting == 'mpv';
+}
 
 /// 构造 `media_kit` 媒体源（支持本地离线文件路径与带自定义 HTTP 头部的网络流）。
 Media buildMpvMedia({

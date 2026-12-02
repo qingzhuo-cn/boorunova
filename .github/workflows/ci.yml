@@ -120,3 +120,37 @@ jobs:
           ! grep -q 'MANAGE_EXTERNAL_STORAGE' /tmp/manifest.txt
           grep -A3 'READ_EXTERNAL_STORAGE' /tmp/manifest.txt | grep -q 'maxSdkVersion'
           echo "装机清单断言通过"
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: 构建 Windows x64 Release
+        run: flutter build windows --release
+
+      - name: 校验 Windows 产物并打包便携压缩包
+        shell: pwsh
+        run: |
+          $releaseDir = "build\windows\x64\runner\Release"
+          if (-not (Test-Path "$releaseDir\boorunova.exe")) {
+            throw "boorunova.exe not found in $releaseDir"
+          }
+          Compress-Archive -Path "$releaseDir\*" -DestinationPath "BooruNova-windows-x64-community-portable.zip" -Force
+          Get-Item "BooruNova-windows-x64-community-portable.zip" | Select-Object Name, Length
+
+      - name: 上传 Windows 社区版便携包（CI 构件）
+        uses: actions/upload-artifact@v4
+        with:
+          name: boorunova-windows-x64-community-portable
+          path: BooruNova-windows-x64-community-portable.zip
+          retention-days: 14

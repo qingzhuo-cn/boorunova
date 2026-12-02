@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:boorunova/boorus/engine/booru_repository.dart';
 import 'package:boorunova/foundation/network/dio_factory.dart';
 import 'package:boorunova/foundation/util/download_paths.dart';
+import 'package:boorunova/foundation/util/media_gallery_saver.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:boorunova/presentation/provider/android_integrations.dart';
 import 'package:boorunova/presentation/provider/app_settings.dart';
@@ -23,7 +24,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
@@ -736,7 +736,7 @@ class _ExoVideoViewerState extends ConsumerState<_ExoVideoViewer>
         return;
       }
       extracted = File(path);
-      await Gal.putImage(path, album: 'BooruNova');
+      await MediaGallerySaver.saveImage(path, album: 'BooruNova');
       if (mounted) {
         messenger.showSnackBar(SnackBar(content: Text(T.videoFrameSaved)));
       }

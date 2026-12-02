@@ -9,6 +9,7 @@ import 'dart:ui' as ui;
 import 'package:boorunova/boorus/engine/booru_repository.dart';
 import 'package:boorunova/foundation/entitlement/entitlement_gate.dart';
 import 'package:boorunova/foundation/network/dio_factory.dart';
+import 'package:boorunova/foundation/util/media_gallery_saver.dart';
 import 'package:boorunova/foundation/util/ugoira_decoder.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:boorunova/presentation/provider/booru/media_repository.dart';
@@ -16,7 +17,6 @@ import 'package:boorunova/presentation/widgets/media/ugoira_gif_encoder.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gal/gal.dart';
 
 /// 视频/作画 A-B 区间循环参数。
 class AbLoopRange {
@@ -301,7 +301,7 @@ class _UgoiraPlayerState extends ConsumerState<UgoiraPlayer> {
         'ugoira_${widget.post.id}_f${_frameIndex + 1}.png',
       );
       await tmp.writeAsBytes(pngData.buffer.asUint8List(), flush: true);
-      await Gal.putImage(tmp.path, album: 'BooruNova');
+      await MediaGallerySaver.saveImage(tmp.path, album: 'BooruNova');
       if (mounted) {
         messenger.showSnackBar(
           SnackBar(content: Text(T.videoFrameSaved)),
@@ -347,14 +347,14 @@ class _UgoiraPlayerState extends ConsumerState<UgoiraPlayer> {
       if (gifBytes == null || gifBytes.isEmpty) {
         throw StateError('GIF encode failed');
       }
-      final granted = await Gal.hasAccess() || await Gal.requestAccess();
+      final granted = await MediaGallerySaver.ensureAccess();
       if (!granted) throw StateError('Gallery permission denied');
       tmp = File(
         '${Directory.systemTemp.path}${Platform.pathSeparator}'
         'ugoira_${widget.post.id}_${DateTime.now().millisecondsSinceEpoch}.gif',
       );
       await tmp.writeAsBytes(gifBytes, flush: true);
-      await Gal.putImage(tmp.path, album: 'BooruNova');
+      await MediaGallerySaver.saveImage(tmp.path, album: 'BooruNova');
       if (mounted) {
         messenger.showSnackBar(
           SnackBar(content: Text(T.ugoiraGifSaved)),
