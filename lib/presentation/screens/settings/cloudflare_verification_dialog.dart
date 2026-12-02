@@ -2,61 +2,15 @@
 // Copyright (c) 2026 BooruNova contributors
 
 import 'dart:async';
-import 'dart:io';
 
-import 'package:boorunova/foundation/database/hive_setup.dart';
 import 'package:boorunova/foundation/network/cloudflare.dart';
 import 'package:boorunova/foundation/network/dio_factory.dart';
-import 'package:boorunova/foundation/network/network_transport.dart';
+import 'package:boorunova/foundation/network/webview_session_transport.dart';
 import 'package:boorunova/foundation/util/desktop_file_actions.dart';
 import 'package:boorunova/presentation/l10n/app_strings.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-
-/// Windows WebView2 共享环境缓存：
-/// 1. 保证 `InAppWebView` 与 `CookieManager` 读写同一个可写 profile 目录；
-/// 2. 同步应用内 HTTP / SOCKS5 代理参数，避免 WebView2 与 Dio 出口 IP 不一致导致 `cf_clearance` 失效。
-class _WindowsWebViewEnvCache {
-  _WindowsWebViewEnvCache._();
-
-  static WebViewEnvironment? _env;
-  static String? _envKey;
-
-  static Future<WebViewEnvironment?> obtain() async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.windows) {
-      return null;
-    }
-    final proxy = ProxyConfig.readFromSettings();
-    final proxyArg = proxy.isHttp
-        ? '--proxy-server=http://${proxy.cleanHost}:${proxy.port}'
-        : proxy.isSocks5
-            ? '--proxy-server=socks5://${proxy.cleanHost}:${proxy.port}'
-            : null;
-    final dirPath = HiveSetup.dirPath;
-    final userDataFolder = dirPath.isNotEmpty
-        ? '$dirPath${Platform.pathSeparator}webview2_profile'
-        : null;
-    final key = '${userDataFolder ?? ''}|${proxyArg ?? ''}';
-    if (_env != null && _envKey == key) {
-      return _env;
-    }
-    try {
-      final env = await WebViewEnvironment.create(
-        settings: WebViewEnvironmentSettings(
-          userDataFolder: userDataFolder,
-          additionalBrowserArguments: proxyArg,
-        ),
-      );
-      _env = env;
-      _envKey = key;
-      return env;
-    } catch (e) {
-      debugPrint('WebViewEnvironment.create fallback to default: $e');
-      return null;
-    }
-  }
-}
 
 /// Cloudflare 人工验证与通用站点 WebView 登录抓 Cookie 窗。
 class CloudflareVerificationDialog extends StatefulWidget {
@@ -133,7 +87,7 @@ class _CloudflareVerificationDialogState
   }
 
   Future<void> _initWindowsEnv() async {
-    final env = await _WindowsWebViewEnvCache.obtain();
+    final env = await WindowsWebViewEnvCache.obtain();
     if (!mounted) return;
     setState(() {
       _webViewEnvironment = env;

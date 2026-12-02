@@ -17,48 +17,106 @@ class E621Parser {
   }) {
     return parseEach(json, (post) {
       final id = asStr(post['id']);
-      // 嵌套字段可能是畸形类型（如字符串），宽容取值后不会再抛
-      final file = asMap(post['file']);
-      final sample = asMap(post['sample']);
-      final preview = asMap(post['preview']);
-      final tagsMap = asMap(post['tags']);
+      // 兼容两种响应形态：
+      // 1) 2026 e926/e621 新结构：files.{original,sample,preview,meta} + stats.score.total + 扁平 tags List；
+      // 2) 传统结构：file/sample/preview + score.total + 分类 tags Map。
+      final filesV2 = asMap(post['files']);
+      final isV2 = filesV2.isNotEmpty;
 
-      final fileUrl = asStr(file['url']);
-      final sampleUrl = asStr(sample['url']);
-      final previewUrl = asStr(preview['url']);
-      final width = asInt(file['width']);
-      final height = asInt(file['height']);
+      late final String fileUrl;
+      late final String sampleUrl;
+      late final String previewUrl;
+      late final int width;
+      late final int height;
+      late final String md5;
+      late final String fileExt;
 
-      final tagGeneral = asStrList(tagsMap['general']);
-      final tagArtist = asStrList(tagsMap['artist']);
-      final tagCharacter = asStrList(tagsMap['character']);
-      final tagCopyright = asStrList(tagsMap['copyright']);
-      final tagMeta = asStrList(tagsMap['meta']);
-      final tagSpecies = asStrList(tagsMap['species']);
-      final tagLore = asStrList(tagsMap['lore']);
+      if (isV2) {
+        final orig = asMap(filesV2['original']);
+        final sample = asMap(filesV2['sample']);
+        final preview = asMap(filesV2['preview']);
+        final meta = asMap(filesV2['meta']);
+        fileUrl = asStr(orig['url']);
+        sampleUrl = asStr(sample['jpg']).isNotEmpty
+            ? asStr(sample['jpg'])
+            : (asStr(sample['webp']).isNotEmpty
+                ? asStr(sample['webp'])
+                : asStr(sample['url']));
+        previewUrl = asStr(preview['jpg']).isNotEmpty
+            ? asStr(preview['jpg'])
+            : (asStr(preview['webp']).isNotEmpty
+                ? asStr(preview['webp'])
+                : asStr(preview['url']));
+        width = asInt(orig['width']);
+        height = asInt(orig['height']);
+        md5 = asStr(meta['md5']).trim().toLowerCase();
+        fileExt = asStr(meta['ext']).trim().toLowerCase();
+      } else {
+        final file = asMap(post['file']);
+        final sample = asMap(post['sample']);
+        final preview = asMap(post['preview']);
+        fileUrl = asStr(file['url']);
+        sampleUrl = asStr(sample['url']);
+        previewUrl = asStr(preview['url']);
+        width = asInt(file['width']);
+        height = asInt(file['height']);
+        md5 = asStr(file['md5']).trim().toLowerCase();
+        fileExt = asStr(file['ext']).trim().toLowerCase();
+      }
 
-      final allTags = [
-        ...tagGeneral,
-        ...tagArtist,
-        ...tagCharacter,
-        ...tagCopyright,
-        ...tagMeta,
-        ...tagSpecies,
-        ...tagLore,
-      ];
+      final rawTags = post['tags'];
+      final List<String> tagGeneral;
+      final List<String> tagArtist;
+      final List<String> tagCharacter;
+      final List<String> tagCopyright;
+      final List<String> tagMeta;
+      final List<String> allTags;
+      if (rawTags is List) {
+        tagGeneral = asStrList(rawTags);
+        tagArtist = const [];
+        tagCharacter = const [];
+        tagCopyright = const [];
+        tagMeta = const [];
+        allTags = tagGeneral;
+      } else {
+        final tagsMap = asMap(rawTags);
+        final g = asStrList(tagsMap['general']);
+        final species = asStrList(tagsMap['species']);
+        final lore = asStrList(tagsMap['lore']);
+        tagGeneral = [...g, ...species, ...lore];
+        tagArtist = asStrList(tagsMap['artist']);
+        tagCharacter = asStrList(tagsMap['character']);
+        tagCopyright = asStrList(tagsMap['copyright']);
+        tagMeta = asStrList(tagsMap['meta']);
+        allTags = [
+          ...g,
+          ...tagArtist,
+          ...tagCharacter,
+          ...tagCopyright,
+          ...tagMeta,
+          ...species,
+          ...lore,
+        ];
+      }
 
-      // 四档归一：e621 同样是 g/s/q/e，s=sensitive 并入 q。
-      final rating =
-          normalizeRatingFourTier(asStr(post['rating'], fallback: 'q'));
-      final score = asInt(asMap(post['score'])['total']);
+      final rawRating = asStr(post['rating'], fallback: 'q').toLowerCase();
+      // 新版 e926 仍用三档 s/q/e（s=Safe）；传统四档 fixture 中 g->s, s->q。
+      final rating = isV2
+          ? (rawRating == 's' || rawRating == 'g'
+              ? 's'
+              : (rawRating == 'e' ? 'e' : 'q'))
+          : normalizeRatingFourTier(rawRating);
+      final statsScore = asMap(asMap(post['stats'])['score']);
+      final score = statsScore.isNotEmpty
+          ? asInt(statsScore['total'])
+          : asInt(asMap(post['score'])['total']);
       final sources = asStrList(post['sources']);
       final source = sources.isNotEmpty ? sources.first : '';
       final relationships = asMap(post['relationships']);
       final parentId = asStr(relationships['parent_id']);
       final hasChildren = relationships['has_children'] == true ||
           relationships['has_active_children'] == true;
-      final md5 = asStr(file['md5']).trim().toLowerCase();
-      final fileExt = asStr(file['ext']).trim().toLowerCase();
+      final uploader = asStrOrNull(asStr(post['uploader_name']));
 
       return BooruPost(
         id: id,
@@ -67,7 +125,7 @@ class E621Parser {
         sampleUrl: sampleUrl,
         originalUrl: fileUrl,
         tags: allTags,
-        tagGeneral: [...tagGeneral, ...tagSpecies, ...tagLore],
+        tagGeneral: tagGeneral,
         tagArtist: tagArtist,
         tagCharacter: tagCharacter,
         tagCopyright: tagCopyright,
@@ -79,6 +137,7 @@ class E621Parser {
         score: score,
         source: asStrOrNull(source),
         postUrl: id.isEmpty ? null : '$baseUrl/posts/$id',
+        uploader: uploader,
         parentId: asStrOrNull(parentId),
         hasChildren: hasChildren,
         md5: asStrOrNull(md5),

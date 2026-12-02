@@ -47,12 +47,14 @@ class E621Repository extends BaseBooruRepository
     );
 
     final data = response.data;
-    if (data is! Map) {
-      return const BooruPageResult(posts: [], hasMore: false);
-    }
-
-    final postsData = data['posts'];
-    if (postsData is! List) {
+    // e926/e621 2026 新接口直接返回顶层 JSON 数组 `[{id, files, stats, tags}]`；
+    // 旧版与兼容克隆站返回 `{"posts": [...]}`。两者同时兼容。
+    final List<dynamic>? postsData;
+    if (data is List) {
+      postsData = data;
+    } else if (data is Map && data['posts'] is List) {
+      postsData = data['posts'] as List<dynamic>;
+    } else {
       return const BooruPageResult(posts: [], hasMore: false);
     }
 
@@ -75,10 +77,12 @@ class E621Repository extends BaseBooruRepository
     if (clean.isEmpty) return null;
     final response = await dio.get('/posts/$clean.json');
     final data = response.data;
-    if (data is! Map || data['post'] is! Map) return null;
+    final dynamic postObj =
+        data is Map ? (data['post'] is Map ? data['post'] : data) : null;
+    if (postObj is! Map || postObj['id'] == null) return null;
     final posts = E621Parser.parsePosts(
       serverId,
-      [data['post']],
+      [postObj],
       baseUrl: dio.options.baseUrl,
     );
     return posts.isEmpty ? null : posts.first.toSummary(serverId);

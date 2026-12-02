@@ -184,6 +184,37 @@ const Map<String, String> ratingMapFourTier = {
 bool hasExplicitSortOrder(String tags) =>
     RegExp(r'(?:^|\s)-?order:', caseSensitive: false).hasMatch(tags);
 
+/// 将通用 `order:*` 排序元标签转译为 Gelbooru / Safebooru / Rule34 DAPI 支持的 `sort:*` 语法。
+/// 此前原样发送 `order:score` / `order:random` 会返回 0 条，导致探索页三个 Tab 全部退回默认列表。
+String translateDapiOrderTags(String rawTags) {
+  final trimmed = rawTags.trim();
+  if (trimmed.isEmpty || !trimmed.toLowerCase().contains('order:')) {
+    return trimmed;
+  }
+  final out = <String>[];
+  for (final token in trimmed.split(RegExp(r'\s+'))) {
+    if (token.isEmpty) continue;
+    final lower = token.toLowerCase();
+    switch (lower) {
+      case 'order:score':
+        out.add('sort:score:desc');
+      case 'order:score_asc':
+        out.add('sort:score:asc');
+      case 'order:id_desc':
+      case 'order:id':
+      case 'order:date':
+        out.add('sort:id:desc');
+      case 'order:id_asc':
+        out.add('sort:id:asc');
+      case 'order:random':
+        out.add('sort:random');
+      default:
+        out.add(token);
+    }
+  }
+  return out.join(' ');
+}
+
 /// 大段 HTML / XML 响应卸载到后台 Isolate 解析，避免主线程滚动掉帧；
 /// 小响应直接同步解析，省去 Isolate 启动开销。
 ///

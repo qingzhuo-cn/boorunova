@@ -21,8 +21,9 @@ class GelbooruV2Repository extends BaseBooruRepository
 
   @override
   Future<BooruPageResult> searchPosts(BooruQuery query) async {
+    final translatedTags = translateDapiOrderTags(query.tags);
     final tags = <String>[
-      if (query.tags.isNotEmpty) query.tags,
+      if (translatedTags.isNotEmpty) translatedTags,
       if (query.rating != null)
         switch (query.rating!) {
           's' => 'rating:safe',

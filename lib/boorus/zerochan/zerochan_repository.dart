@@ -2,6 +2,7 @@
 // Copyright (c) 2026 BooruNova contributors
 
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:boorunova/boorus/engine/base_booru_repository.dart';
 import 'package:boorunova/boorus/engine/booru_repository.dart';
@@ -26,18 +27,42 @@ class ZerochanRepository extends BaseBooruRepository
   @override
   Future<BooruPageResult> searchPosts(BooruQuery query) async {
     final limit = clampLimit(query.limit);
-    // 空查询走站点根路径。此前走 `/index`，实测命中的是标签「Index」的图
-    // （item 的 tag 字段为 "Index"）——默认浏览（首页、侧栏头图、探索）
-    // 会变成某个角色的图集。
-    final path = query.tags.isEmpty ? '/' : '/${_encodeTags(query.tags)}';
+    // 剥离 order:* / date:* 等探索元标签并转为 Zerochan 原生排序参数（s=fav&t=1 / s=id），
+    // 防止拼入路径导致 `/order%3Ascore` 404 而退回同一默认列表。
+    String? sortMode;
+    final cleanTokens = <String>[];
+    for (final token in query.tags.trim().split(RegExp(r'\s+'))) {
+      if (token.isEmpty) continue;
+      final lower = token.toLowerCase();
+      if (lower.startsWith('order:')) {
+        sortMode = lower.substring('order:'.length);
+      } else if (lower.startsWith('date:')) {
+        continue;
+      } else {
+        cleanTokens.add(token);
+      }
+    }
+
+    final path =
+        cleanTokens.isEmpty ? '/' : '/${_encodeTags(cleanTokens.join(' '))}';
+    final isRandom = sortMode == 'random';
+    final effectivePage = isRandom
+        ? (query.page == 1 ? 2 + Random().nextInt(25) : query.page + 25)
+        : query.page;
+    final queryParams = <String, dynamic>{
+      // 用真实值而不是 null：Dio 可能丢弃 null 参数，导致请求不带 json 标志而返回 HTML。
+      'json': '1',
+      'p': effectivePage,
+      'l': limit,
+      if (sortMode == 'score') ...const {'s': 'fav', 't': '1'},
+      if (sortMode == 'id_desc' || sortMode == 'id' || sortMode == 'date')
+        's': 'id',
+      if (isRandom) ...const {'s': 'fav', 't': '2'},
+    };
+
     final response = await dio.get<dynamic>(
       path,
-      queryParameters: {
-        // 用真实值而不是 null：Dio 可能丢弃 null 参数，导致请求不带 json 标志而返回 HTML。
-        'json': '1',
-        'p': query.page,
-        'l': limit,
-      },
+      queryParameters: queryParams,
       options: Options(
         // Zerochan 服务端 PHP 列表接口目前存在已知缺陷：在输出有效 `{"items":[...]}`
         // 前会多输出一个 `{` 并在尾部混入 HTML，同时返回 HTTP 500。
@@ -62,6 +87,10 @@ class ZerochanRepository extends BaseBooruRepository
 
     final posts = ZerochanParser.parsePosts(serverId, map,
         baseUrl: dio.options.baseUrl);
+    final summaries = posts.map((p) => p.toSummary(serverId)).toList();
+    if (isRandom && summaries.length > 1) {
+      summaries.shuffle(Random());
+    }
 
     // hasMore 用「本页是否满员」判定。列表响应实测并不含 total / pages
     // （只有 items 与 id/width/height/md5/thumbnail/source/tag/tags），
@@ -71,7 +100,7 @@ class ZerochanRepository extends BaseBooruRepository
     final hasMore = posts.isNotEmpty && posts.length >= limit;
 
     return BooruPageResult(
-      posts: posts.map((p) => p.toSummary(serverId)).toList(),
+      posts: summaries,
       hasMore: hasMore,
     );
   }

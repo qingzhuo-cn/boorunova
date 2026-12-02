@@ -2,6 +2,7 @@
 // Copyright (c) 2026 BooruNova contributors
 
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:boorunova/boorus/engine/base_booru_repository.dart';
 import 'package:boorunova/boorus/engine/booru_repository.dart';
@@ -28,18 +29,24 @@ class EshuushuuRepository extends BaseBooruRepository {
   @override
   Future<BooruPageResult> searchPosts(BooruQuery query) async {
     final limit = clampLimit(query.limit);
-    final rawTags = query.tags
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((t) => t.isNotEmpty && !t.contains(':') && !t.startsWith('-'))
-        .map((t) => t.replaceAll('_', ' '))
-        .toList();
+    String? sortMode;
+    final rawTags = <String>[];
+    for (final token in query.tags.trim().split(RegExp(r'\s+'))) {
+      if (token.isEmpty) continue;
+      final lower = token.toLowerCase();
+      if (lower.startsWith('order:')) {
+        sortMode = lower.substring('order:'.length);
+      } else if (!token.contains(':') && !token.startsWith('-')) {
+        rawTags.add(token.replaceAll('_', ' '));
+      }
+    }
 
     if (!_apiUnavailable) {
       final apiResult = await _trySearchViaApi(
         rawTags: rawTags,
         page: query.page,
         limit: limit,
+        sortMode: sortMode,
         cancelToken: query.cancelToken,
       );
       if (apiResult != null) return apiResult;
@@ -57,6 +64,7 @@ class EshuushuuRepository extends BaseBooruRepository {
     required List<String> rawTags,
     required int page,
     required int limit,
+    String? sortMode,
     CancelToken? cancelToken,
   }) async {
     try {
@@ -71,10 +79,15 @@ class EshuushuuRepository extends BaseBooruRepository {
         tagIds.add(id);
       }
 
+      final isRandom = sortMode == 'random' && tagIds.isEmpty;
+      final effectivePage = isRandom
+          ? (page == 1 ? 2 + Random().nextInt(160) : page + 160)
+          : page;
       final params = <String, dynamic>{
-        'page': page,
+        'page': effectivePage,
         'per_page': limit,
         if (tagIds.isNotEmpty) 'tags': tagIds.join(','),
+        if (sortMode == 'score') 'sort_by': 'favorites',
       };
       final resp = await dio.get<dynamic>(
         '/api/v1/images',
@@ -107,12 +120,16 @@ class EshuushuuRepository extends BaseBooruRepository {
         map,
         limit: limit,
       );
+      final summaries = posts.map((p) => p.toSummary(serverId)).toList();
+      if (isRandom && summaries.length > 1) {
+        summaries.shuffle(Random());
+      }
       final total = (map['total'] as num?)?.toInt();
       final hasMore = total != null
-          ? (page * limit) < total && posts.isNotEmpty
+          ? (effectivePage * limit) < total && posts.isNotEmpty
           : posts.length >= limit;
       return BooruPageResult(
-        posts: posts.map((p) => p.toSummary(serverId)).toList(),
+        posts: summaries,
         hasMore: hasMore,
       );
     } on DioException catch (e) {

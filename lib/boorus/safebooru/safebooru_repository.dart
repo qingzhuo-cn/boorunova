@@ -27,7 +27,16 @@ class SafebooruRepository extends BaseBooruRepository
 
   @override
   Future<BooruPageResult> searchPosts(BooruQuery query) async {
-    final tags = buildTagsQuery(query, BaseBooruRepository.ratingMapLong);
+    final normalizedQuery = BooruQuery(
+      tags: translateDapiOrderTags(query.tags),
+      page: query.page,
+      limit: query.limit,
+      rating: query.rating,
+      cursor: query.cursor,
+      cancelToken: query.cancelToken,
+    );
+    final tags =
+        buildTagsQuery(normalizedQuery, BaseBooruRepository.ratingMapLong);
     // 请求与 hasMore 必须共用夹持后的同一个值（见 clampLimit 注释）。
     final limit = clampLimit(query.limit);
 

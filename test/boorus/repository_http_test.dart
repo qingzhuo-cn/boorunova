@@ -264,15 +264,41 @@ void main() {
       expect(result.posts.single.serverId, 'e621');
     });
 
-    test('searchPosts 顶层不是对象（形态不符）时返回空结果而不是抛异常', () async {
-      site.responder = (request) => _respondJson(request, [_e621Post(1)]);
-      final repo = E621Repository(dio: _dioFor(site), serverId: 'e621');
+    test('searchPosts 兼容 2026 顶层数组形态与畸形非数组响应降级', () async {
+      site.responder = (request) => _respondJson(request, [
+            {
+              'id': 6899571,
+              'files': {
+                'meta': {'md5': 'abc', 'ext': 'jpg'},
+                'original': {
+                  'width': 1344,
+                  'height': 807,
+                  'url': 'https://static1.e926.net/data/orig.jpg',
+                },
+                'sample': {'jpg': 'https://static1.e926.net/data/sample.jpg'},
+                'preview': {'jpg': 'https://static1.e926.net/data/prev.jpg'},
+              },
+              'stats': {
+                'score': {'total': 42},
+              },
+              'rating': 's',
+              'tags': ['anthro', 'smile'],
+            },
+          ]);
+      final repo = E621Repository(dio: _dioFor(site), serverId: 'e926');
 
-      final result = await repo.searchPosts(const BooruQuery(tags: 'solo'));
+      final v2 = await repo.searchPosts(const BooruQuery(tags: 'solo'));
+      expect(v2.posts, hasLength(1));
+      expect(v2.posts.single.id, '6899571');
+      expect(v2.posts.single.originalUrl, 'https://static1.e926.net/data/orig.jpg');
+      expect(v2.posts.single.thumbnailUrl, 'https://static1.e926.net/data/prev.jpg');
+      expect(v2.posts.single.rating, 's');
+      expect(v2.posts.single.score, 42);
 
-      expect(result.posts, isEmpty,
-          reason: 'e621 一律包一层对象，裸数组说明响应形态变了，应按空结果降级');
-      expect(result.hasMore, isFalse);
+      site.responder = (request) => _respondJson(request, 'unexpected');
+      final bad = await repo.searchPosts(const BooruQuery(tags: 'solo'));
+      expect(bad.posts, isEmpty);
+      expect(bad.hasMore, isFalse);
     });
 
     test('searchPosts 的 {"posts": ...} 不是数组时同样降级为空', () async {

@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:boorunova/foundation/database/hive_setup.dart';
 import 'package:boorunova/foundation/network/dio_factory.dart';
+import 'package:boorunova/foundation/network/webview_session_transport.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
@@ -148,6 +149,7 @@ class CloudflareChallengeBus {
         activeChallengeHosts.value = next;
       }
     }
+    WebViewSessionTransport.markVerifiedHost(uri);
     _verifiedController.add(uri);
   }
 
@@ -157,6 +159,7 @@ class CloudflareChallengeBus {
     _lastAt = null;
     _suppressDepth = 0;
     activeChallengeHosts.value = const <String>{};
+    WebViewSessionTransport.clearVerifiedHosts();
   }
 }
 
@@ -350,7 +353,22 @@ class CloudflareInterceptor extends Interceptor {
   const CloudflareInterceptor();
 
   @override
-  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+  Future<void> onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
+    // 若用户刚在可见验证窗通过该站点的 Cloudflare 挑战，且该站点绑定了浏览器 TLS/HTTP2 指纹，
+    // 直接复用同源 WebView 会话发起 GET API 请求，避免每次先撞一次 403 再重试。
+    if (WebViewSessionTransport.shouldRouteDirectly(options.uri) &&
+        WebViewSessionTransport.isEligibleForRequest(options) &&
+        options.extra['_wvSessionTried'] != true) {
+      options.extra['_wvSessionTried'] = true;
+      final wvResp = await WebViewSessionTransport.fetch(options);
+      if (wvResp != null) {
+        return handler.resolve(wvResp);
+      }
+    }
+
     final hasCookie = options.headers.keys
         .any((key) => key.toLowerCase() == 'cookie');
     if (!hasCookie) {
@@ -369,9 +387,26 @@ class CloudflareInterceptor extends Interceptor {
   }
 
   @override
-  void onError(DioException err, ErrorInterceptorHandler handler) {
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
     if (CloudflareChallengeDetector.isChallenge(err)) {
-      CloudflareChallengeBus.report(err.requestOptions.uri);
+      final options = err.requestOptions;
+      final hasVerifiedCookie =
+          CloudflareCookieStore.headerFor(options.uri) != null;
+      if (hasVerifiedCookie &&
+          WebViewSessionTransport.isEligibleForRequest(options) &&
+          options.extra['_wvSessionTried'] != true) {
+        options.extra['_wvSessionTried'] = true;
+        final wvResp = await WebViewSessionTransport.fetch(options);
+        if (wvResp != null) {
+          WebViewSessionTransport.markVerifiedHost(options.uri);
+          return handler.resolve(wvResp);
+        }
+      }
+      WebViewSessionTransport.unmarkHost(options.uri);
+      CloudflareChallengeBus.report(options.uri);
     }
     handler.next(err);
   }
