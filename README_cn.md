@@ -19,6 +19,7 @@
 
 <p>
   <a href="https://github.com/qingzhuo-cn/boorunova/releases"><strong>⬇️ 下载安装包</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/qingzhuo-cn/boorunova/discussions"><strong>💬 讨论区</strong></a> &nbsp;·&nbsp;
   <a href="https://github.com/qingzhuo-cn/boorunova/issues"><strong>🐛 反馈问题</strong></a> &nbsp;·&nbsp;
   <a href="https://github.com/qingzhuo-cn/boorunova/stargazers"><strong>⭐ 点亮 Star</strong></a>
 </p>
@@ -28,7 +29,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/AGPL--3.0-%E5%BC%80%E6%BA%90%E6%A0%B8%E5%BF%83-6366F1?style=flat-square" alt="AGPL-3.0"></a>
   <img src="https://img.shields.io/badge/Flutter-3.50%2B-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter 3.50+">
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+">
-  <img src="https://img.shields.io/badge/1%2C002%20%E9%A1%B9%E6%B5%8B%E8%AF%95-%E5%85%A8%E9%83%A8%E9%80%9A%E8%BF%87-10B981?style=flat-square" alt="1002 测试通过">
+  <img src="https://img.shields.io/badge/1%2C015%20%E9%A1%B9%E6%B5%8B%E8%AF%95-%E5%85%A8%E9%83%A8%E9%80%9A%E8%BF%87-10B981?style=flat-square" alt="1015 测试通过">
 </p>
 
 <br>
@@ -59,7 +60,7 @@
       <ul>
         <li><b>2–6 列自适应瀑布流</b>：贴合原图比例无裁剪，支持 4 档量化高清缩放解码与长按浮窗快览。</li>
         <li><b>中英双语 FTS5 检索</b>：数万条本地收藏与标签词典毫秒级模糊命中，断网同样秒查。</li>
-        <li><b>图集连读与翻译注释</b>：支持漫画双页浏览、原位覆盖翻译注释（Notes）与 <code>Original</code> 原图无损保存。</li>
+        <li><b>免 Key 以图搜源</b>：默认启用免 Key 的 <b>IQDB</b> 与 <b>Trace.moe</b>（亦支持 SauceNAO），结果卡片支持一键收站。</li>
       </ul>
     </td>
     <td width="33.3%" valign="top">
@@ -89,7 +90,7 @@
 
 <div align="center">
 
-| **15 套** | **&lt; 5 ms** | **HTTP/3** | **5 种语言** | **1,002 项** | **0** |
+| **15 套** | **&lt; 5 ms** | **HTTP/3** | **5 种语言** | **1,015 项** | **0** |
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | 模块化协议<br>原生引擎 | SQLite3 FTS5<br>三元组全文检索 | Cronet QUIC +<br>纯 Dart SOCKS5/DoH | 完整本地化<br>（CI 零硬编码守卫） | 自动化单测<br>与 APK 清单审计 | 广告、行为追踪<br>或数据绑架 |
 
@@ -97,9 +98,9 @@
 
 <br>
 
-## 🧭 `BN1$` 便携源包与开箱洁净体验
+## 🧭 万能导入引擎、`BN1$` 口令与开箱洁净体验
 
-安装即清爽，扩展无边界——把「加什么站、怎么管站」的主导权完整交还给用户。
+安装即清爽，迁移零门槛——无论你的图源保存在浏览器书签、旧客户端备份还是朋友发来的口令里，都能几秒平滑接入。
 
 ### 1. 开箱自带 8 个公开健康预设
 <div align="center">
@@ -108,10 +109,17 @@
 
 </div>
 
-### 2. 三秒接入你的任意图库
-- **输入网址自动嗅探** — 贴入任意兼容图站域名，`BooruRegistry` 并发探测协议指纹，自动匹配引擎。
-- **复制 `BN1$` 源包口令** — 打开「站点管理」，自动感应剪贴板中的 `BN1$` 短码，预览明细一键导入。
-- **标准 `Source Spec v1` 订阅** — 支持本地 `.json` 文件、远程社区源链接与自动脱敏导出：
+<p align="center"><sub>出厂 8 个公共预设永久豁免自定义站点配额计数。</sub></p>
+
+### 2. 多源一键迁移，导入前逐项勾选确认
+- **粘贴任意网址（含帖子/视频深链）** — 自动提纯根域名并并发嗅探协议指纹；遇到需填 Key 的 DAPI 站点（如返回 `Missing authentication`）会清晰标出并提供一键直达账号设置页的引导按钮。
+- **万能文件与文本导入** — 首次引导第 2 步与「站点管理」均支持直接导入 `.json` / `.zip` / `.html` / `.txt`：
+  - **`BN1$` 分享口令与 `boorunova://import` 深链** — 支持系统分享直达、剪贴板自动感应，并提供显式「粘贴口令 / 网址」快捷按钮（完美适配严控后台剪贴板读取的国产 ROM）。
+  - **旧客户端无痛迁入** — 原生解析 **Boorusama**（`.json` / `.zip`）与 **Flexbooru** 备份文件，严格剥离历史凭据。
+  - **浏览器 `bookmarks.html` 与整段网页文本** — 自动提取去重域名并发嗅探，即使部分站点尚未配置代理，也会通过离线 URL 路径骨架保底预判保留候选。
+  - **勾选预览 &amp; 防泄露导出** — 导入前可逐个勾选/取消；导出分享时自动排除私有局域网 IP 与 Hydrus 本地地址，并支持「复制口令（附导入指引）」。
+- **以图搜源 → 一键收入源库** — 未填 SauceNAO Key 时自动切至免 Key 的 **IQDB**；搜到的兼容站点帖子支持一键加入「我的站点」。
+- **标准 `Source Spec v1` JSON** — 同时兼容 `version`/`schema`、`baseUrl`/`url` 与 `type`/`engine` 字段：
 
 ```json
 {
@@ -125,7 +133,7 @@
 
 > [!IMPORTANT]
 > **工具中立与网络连通性边界说明**
-> - **本地中性客户端**：BooruNova 与浏览器、本地播放器一样不托管任何第三方内容。你的个人 API Key 仅存放在 Android Keystore 硬件加密区，备份与 `BN1$` 导出时自动剥离。
+> - **本地中性客户端**：BooruNova 与浏览器、本地播放器一样不托管任何第三方内容。你的个人 API Key 仅存放在 Android Keystore 硬件加密区，备份与 `BN1$` 导出时自动剥离；导出诊断日志时自动将非预置第三方域名脱敏为 `[custom-host]`。
 > - **DoH ≠ 代理 / 加速服务**：内置 **DNS over HTTPS (DoH)** 仅加密域名解析，无法突破地区 IP 级直连限制；访问受限站点需配合用户自有合规网络环境或本地 `HTTP / SOCKS5` 代理。BooruNova 及任何扩展均**不提供** VPN 或代理节点。
 
 <br>
@@ -136,7 +144,7 @@
 | :--- | :--- | :--- |
 | **Danbooru REST** | `danbooru` | 游标分页、图集（Pools）、翻译注释（Notes）、评论、标签联想、远端收藏 |
 | **Moebooru** | `moebooru` | 高清插画与作画关键帧 MP4、图集、标签补全 |
-| **DAPI XML / JSON** | `safebooru` · `gelbooru_v2` · `rule34` | 广泛兼容 DAPI 站点、标签联想、多镜像自动故障转移 |
+| **DAPI XML / JSON** | `safebooru` · `gelbooru_v2` · `rule34` | XML/JSON 双轨嗅探、鉴权引导识别、标签联想、多镜像自动故障转移 |
 | **e926 / e621 API** | `e621` | 游标分页、严格遵守官方礼貌限速规范、图集与注释 |
 | **Philomena** | `philomena` | 过滤器感知画廊 API 与完整标签元数据 |
 | **插画与壁纸画廊** | `zerochan` · `eshuushuu` · `anime_pictures` | 精选画师插画与高分辨率壁纸流 |
@@ -162,20 +170,22 @@ flowchart LR
 - **单站精细调优（`ServerPreferences`）**：按站独立配置 UA 策略（默认 / 智能浏览器 UA / 自定义）、自定义 HTTP 请求头、同源 `Referer`、按站代理分流（跟随全局 / 强制直连 / 独立 HTTP 或 SOCKS5）、单页条数 `pageLimit`、隐式过滤标签 `implicitTags` 与本地 WebView Cloudflare 会话通行。
 - **礼貌并发限流（`HostRateLimiter`）**：按域名强制控制并发数与最小请求间隔，尊重并保护每一个上游社区图站。
 - **跨页批量工具与离线快照**：收藏、图集、下载历史、搜索历史全面支持长按多选批量操作；自动留存轻量离线元数据快照，清理缓存时严格保护已下载文件。
-- **装机级安全加固**：`allowBackup="false"`、`FLAG_SECURE` 防截屏模糊、应用锁、Keystore 凭据隔离、`Schema v2` 全量 JSON/ZIP 便携备份，以及每次 CI 通过 `aapt2` 对 APK 清单实测审计。
+- **装机级安全加固与日志脱敏**：`allowBackup="false"`、`FLAG_SECURE` 防截屏模糊、应用锁、Keystore 凭据隔离、诊断日志自动脱敏第三方主机名、`Schema v2` 全量 JSON/ZIP 便携备份，以及每次 CI 通过 `aapt2` 对 APK 清单实测审计。
 - **原生 5 语言覆盖**：`简体中文` · `繁體中文` · `English` · `日本語` · `한국어`（由 `check_i18n_coverage.sh` 严格守卫）。
 
 </details>
 
 <br>
 
-## 🤝 开源核心与三条铁律
+## 🤝 开源核心、三条铁律与参与贡献
 
 本仓库完整开源 **BooruNova Community Open-Core** 客户端，采用 **[GNU AGPL-3.0-or-later](LICENSE)** 协议；官方发布的正式安装包包含可选的 `Plus / Pro` 本地效率扩展，用于支撑独立开发的长期演进。无论你是否选择支持，三条底线永远不变：
 
 1. **零广告、零暗黑模式诱导** — 没有开屏广告、没有信息流横幅、没有统计追踪 SDK、没有弹窗催付。
-2. **诚意满满的免费基准** — 免费即享 `Original` 原图无损下载、2,000 条 SQLite 索引收藏、站内动图与视频完整播放，以及 **全部单站代理与反封控调优能力**。
+2. **诚意满满的免费基准** — 免费即享 `Original` 原图无损下载、2,000 条 SQLite 索引收藏、站内动图与视频完整播放、免 Key 的 IQDB/Trace.moe 以图搜源，以及 **全部单站代理与反封控调优能力**。
 3. **永不挟持你的任何数据** — 所有收藏、图单、黑名单与站点配置永久驻留你的设备；即便可选订阅到期，依然完整可浏览、可秒查、可无损导出。
+
+欢迎提交 PR 或在 [GitHub Discussions](https://github.com/qingzhuo-cn/boorunova/discussions) 交流协议与使用经验；提交代码前请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 中的贡献与双许可说明。
 
 <br>
 
@@ -194,7 +204,7 @@ flutter build apk --debug --target-platform android-arm64
 <br>
 
 - `flutter analyze --fatal-infos` — 零警告、零 Info 级 Lint 问题
-- `flutter test` — 1,002 项单元测试、Widget 测试、黄金图标测试与 5,000 条聚合压力回归
+- `flutter test` — 1,015 项单元测试、Widget 测试、黄金图标测试与 5,000 条聚合压力回归
 - `tool/check_site_presets.sh` · `tool/check_preview_urls.sh` · `tool/check_i18n_coverage.sh` — 架构与国际化不变式守卫
 - `aapt2 dump xmltree` — 直接解包实测最终 APK 的合并清单，确保 `allowBackup="false"` 且绝无越权权限
 

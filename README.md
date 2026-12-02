@@ -19,6 +19,7 @@
 
 <p>
   <a href="https://github.com/qingzhuo-cn/boorunova/releases"><strong>⬇️ Download APK</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/qingzhuo-cn/boorunova/discussions"><strong>💬 Discussions</strong></a> &nbsp;·&nbsp;
   <a href="https://github.com/qingzhuo-cn/boorunova/issues"><strong>🐛 Report Issue</strong></a> &nbsp;·&nbsp;
   <a href="https://github.com/qingzhuo-cn/boorunova/stargazers"><strong>⭐ Star on GitHub</strong></a>
 </p>
@@ -28,7 +29,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/AGPL--3.0-Open%20Core-6366F1?style=flat-square" alt="AGPL-3.0"></a>
   <img src="https://img.shields.io/badge/Flutter-3.50%2B-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter 3.50+">
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+">
-  <img src="https://img.shields.io/badge/1%2C002%20Tests-Passing-10B981?style=flat-square" alt="1002 Tests">
+  <img src="https://img.shields.io/badge/1%2C015%20Tests-Passing-10B981?style=flat-square" alt="1015 Tests">
 </p>
 
 <br>
@@ -59,7 +60,7 @@ Instead of bolting yet another wrapper onto a single site, **BooruNova** was eng
       <ul>
         <li><b>Adaptive 2–6 Column Masonry</b> with 4× quantized decode tiers &amp; zero aspect-ratio distortion.</li>
         <li><b>Bilingual FTS5 Search</b> finds local favorites &amp; tag dictionaries in milliseconds — even offline.</li>
-        <li><b>Pools &amp; Translated Notes</b> with comic/spread reader and lossless <code>Original</code> saving.</li>
+        <li><b>Keyless Reverse Search</b> defaults to <b>IQDB</b> &amp; <b>Trace.moe</b> (plus optional SauceNAO) with 1-tap site capture.</li>
       </ul>
     </td>
     <td width="33.3%" valign="top">
@@ -89,7 +90,7 @@ Instead of bolting yet another wrapper onto a single site, **BooruNova** was eng
 
 <div align="center">
 
-| **15** | **&lt; 5 ms** | **HTTP/3** | **5** | **1,002** | **0** |
+| **15** | **&lt; 5 ms** | **HTTP/3** | **5** | **1,015** | **0** |
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | Modular Protocol<br>Engines | SQLite3 FTS5<br>Trigram Lookup | Cronet QUIC +<br>Dart SOCKS5/DoH | Native Languages<br>(100% CI Guarded) | Automated Tests<br>&amp; APK Audits | Ads, Trackers<br>or Data Lock-in |
 
@@ -97,9 +98,9 @@ Instead of bolting yet another wrapper onto a single site, **BooruNova** was eng
 
 <br>
 
-## 🧭 Portable `BN1$` Sources &amp; Clean-Room Start
+## 🧭 Universal Importer, `BN1$` Codes &amp; Clean-Room Start
 
-BooruNova stays lightweight and clean right after installation — then scales effortlessly to whatever servers you want to connect.
+BooruNova stays lightweight and clean right after installation — then imports your existing gallery workflow in seconds without lock-in.
 
 ### 1. Eight Wholesome Public Presets Out of the Box
 <div align="center">
@@ -108,10 +109,17 @@ BooruNova stays lightweight and clean right after installation — then scales e
 
 </div>
 
-### 2. Add Anything in Three Seconds
-- **Paste Any Compatible URL** — `BooruRegistry` concurrently probes protocol signatures and configures the adapter automatically.
-- **Copy a `BN1$` Code** — Open *Server Management* and BooruNova auto-detects the clipboard token for 1-tap preview &amp; import.
-- **Import or Subscribe to `Source Spec v1` JSON** — Share portable, credential-free source packs across devices or communities:
+<p align="center"><sub>All 8 built-in presets are permanently exempt from custom-site quota counts.</sub></p>
+
+### 2. Import From Almost Anywhere — With Checkbox Preview
+- **Paste Any URL (Even a Post Link)** — Automatically normalizes to root origin, concurrently probes protocol signatures, and detects DAPI `Missing authentication` boards with a 1-tap shortcut to the site's account key options.
+- **Universal File &amp; Text Importer** — Import `.json`, `.zip`, `.html`, or `.txt` files directly from **Onboarding Step 2** or *Server Management*:
+  - **`BN1$` Share Codes &amp; `boorunova://import` Deep Links** — System share sheet, clipboard auto-detect, and an explicit 1-tap *"Paste code / URL"* button for privacy-strict Android ROMs.
+  - **Existing App Migration** — Imports **Boorusama** (`.json` / `.zip`) and **Flexbooru** JSON backups by protocol metadata with zero credentials retained.
+  - **Browser `bookmarks.html` &amp; Multi-Line Text** — Extracts unique hosts, runs bounded concurrent probing, and falls back to offline URL-path heuristics when a host is temporarily unreachable.
+  - **Preview &amp; Safe Export** — Review and check/uncheck every discovered site before saving; when sharing your own pack, private LAN IPs &amp; Hydrus endpoints are automatically unchecked by default and you can copy a `BN1$` code with an import guide.
+- **Reverse Image Search → 1-Tap Add Site** — Keyless **IQDB** works out of the box when no SauceNAO API key is configured, and matching results from unsaved booru hosts offer a 1-tap `[+ Add host]` action.
+- **Portable `Source Spec v1` JSON** — Accepts both `version`/`schema`, `baseUrl`/`url`, and `type`/`engine`:
 
 ```json
 {
@@ -125,7 +133,7 @@ BooruNova stays lightweight and clean right after installation — then scales e
 
 > [!IMPORTANT]
 > **Neutral Tooling &amp; Network Boundary**
-> - **Independent Local Client**: BooruNova hosts no media and operates like a local browser or video player. All API keys stay strictly inside Android Keystore and are automatically stripped from backups and `BN1$` exports.
+> - **Independent Local Client**: BooruNova hosts no media and operates like a local browser or video player. All API keys stay strictly inside Android Keystore and are automatically stripped from backups and `BN1$` exports. Exported diagnostic logs automatically redact non-preset third-party hostnames as `[custom-host]`.
 > - **DoH vs. Proxy**: Built-in **DNS over HTTPS (DoH)** encrypts DNS lookups only. Upstream servers affected by regional IP-level blocking cannot be reached with DoH alone and require your own compliant network environment or local `HTTP / SOCKS5` proxy. BooruNova bundles no VPN or proxy nodes.
 
 <br>
@@ -136,7 +144,7 @@ BooruNova stays lightweight and clean right after installation — then scales e
 | :--- | :--- | :--- |
 | **Danbooru REST** | `danbooru` | Cursor pagination, pools, translated notes, comments, autocomplete, remote favorites |
 | **Moebooru** | `moebooru` | High-res illustrations &amp; sakuga MP4 keyframes, pools, tag autocomplete |
-| **DAPI XML / JSON** | `safebooru` · `gelbooru_v2` · `rule34` | Broad DAPI compatibility, autocomplete, multi-mirror automatic failover |
+| **DAPI XML / JSON** | `safebooru` · `gelbooru_v2` · `rule34` | XML/JSON DAPI probing, auth-required detection, autocomplete, multi-mirror failover |
 | **e926 / e621 API** | `e621` | Cursor pagination, strict polite official rate-limit compliance, pools &amp; notes |
 | **Philomena** | `philomena` | Filter-aware gallery API &amp; rich tag metadata |
 | **Art &amp; Wallpaper** | `zerochan` · `eshuushuu` · `anime_pictures` | Curated illustration boards &amp; high-DPI artwork feeds |
@@ -162,20 +170,22 @@ flowchart LR
 - **Per-Site Fine Tuning (`ServerPreferences`)**: Independent User-Agent mode (`Default` / `Smart Browser UA` / `Custom`), custom HTTP headers, same-origin `Referer`, per-site proxy override (`Global` / `Direct` / `Custom HTTP or SOCKS5`), custom `pageLimit`, default `implicitTags`, and interactive local Cloudflare WebView session capture.
 - **Polite Concurrency (`HostRateLimiter`)**: Enforces per-host active request limits and minimum intervals so upstream community boards are never hammered.
 - **Cross-Page Batch Engine &amp; Offline Snapshots**: Multi-select across Favorites, Pools, Download History, and Search History; automatic offline feed metadata snapshots; cache cleaner strictly protects downloaded files.
-- **Hardened Android Packaging**: `allowBackup="false"`, `FLAG_SECURE` screen blur, App Lock, encrypted Keystore credentials, portable `Schema v2` JSON/ZIP backups, and `aapt2` APK manifest verification on every CI build.
+- **Hardened Android Packaging &amp; Log Redaction**: `allowBackup="false"`, `FLAG_SECURE` screen blur, App Lock, encrypted Keystore credentials, automatic third-party host masking in diagnostic logs, portable `Schema v2` JSON/ZIP backups, and `aapt2` APK manifest verification on every CI build.
 - **Native Localization**: `English` · `简体中文` · `繁體中文` · `日本語` · `한국어` (`check_i18n_coverage.sh` enforced).
 
 </details>
 
 <br>
 
-## 🤝 The Open-Core Promise
+## 🤝 The Open-Core Promise &amp; Contributing
 
 This repository ships the full **BooruNova Community Open-Core** codebase under **[GNU AGPL-3.0-or-later](LICENSE)**. Official prebuilt releases include optional `Plus / Pro` local productivity extensions to keep development independent and sustainable — governed by three unbreakable rules:
 
 1. **Zero Ads, Zero Dark Patterns** — No splash ads, no feed banners, no telemetry SDKs, no pop-up nagging.
-2. **Generous Free Baseline** — Lossless `Original` downloads, 2,000 SQLite-indexed favorites, full in-site animation playback, and **every single per-site proxy / anti-ban control** remain open to everyone.
+2. **Generous Free Baseline** — Lossless `Original` downloads, 2,000 SQLite-indexed favorites, full in-site animation playback, keyless IQDB/Trace.moe reverse search, and **every single per-site proxy / anti-ban control** remain open to everyone.
 3. **Zero Data Hostage, Forever** — Every favorite, collection, blacklist rule, and server config lives on your device and stays 100% browsable, searchable, and exportable even if an optional subscription expires.
+
+Interested in contributing? Please review [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, or join [GitHub Discussions](https://github.com/qingzhuo-cn/boorunova/discussions) to share ideas and protocol questions.
 
 <br>
 
@@ -194,7 +204,7 @@ flutter build apk --debug --target-platform android-arm64
 <br>
 
 - `flutter analyze --fatal-infos` — Zero warnings, zero info-level lints
-- `flutter test` — 1,002 unit, widget, golden, and 5,000-item stress regression tests
+- `flutter test` — 1,015 unit, widget, golden, and 5,000-item stress regression tests
 - `tool/check_site_presets.sh` · `tool/check_preview_urls.sh` · `tool/check_i18n_coverage.sh` — Architectural invariant guards
 - `aapt2 dump xmltree` — Audits the final compiled APK manifest to guarantee `allowBackup="false"` and zero intrusive permissions
 
