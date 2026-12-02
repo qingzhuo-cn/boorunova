@@ -1864,17 +1864,16 @@ class T {
   static String get membershipCenterTitle =>
       _t('会员与激活管理', 'Membership & Activation');
   static String get membershipCenterSub => _t(
-      '管理 Plus / Pro 离线租约、查看今日剩余配额或激活订阅码',
-      'Manage Plus / Pro offline lease, view daily quotas, or activate license key');
-  static String get membershipTierFree =>
-      _t('Community 免费良心版', 'Community Free');
-  static String get membershipTierPlus => _t('Plus 星辉主力版', 'Plus Starlight');
-  static String get membershipTierPro => _t('Pro 超新星典藏版', 'Pro Supernova');
+      '管理 Plus / Pro 权益状态、查看今日配额或输入订单号激活',
+      'Manage Plus / Pro status, view daily quotas, or activate with order ID');
+  static String get membershipTierFree => 'Free';
+  static String get membershipTierPlus => 'Plus';
+  static String get membershipTierPro => 'Pro';
   static String get networkBoundaryNoticeTitle =>
-      _t('网络连通性与免责说明', 'Network Connectivity Notice');
+      _t('网络连通性与使用说明', 'Network Connectivity Notice');
   static String get networkBoundaryNoticeBody => _t(
-      '本软件内置 DoH 仅用于加密 DNS 解析；部分存在海外连接阻断的图源单开 DoH 无法直连，需自备合规网络环境或配置本地代理。Plus / Pro 订阅仅解锁客户端本地播放器、批量队列与存储容量，绝不包含任何网络代理或翻墙节点服务。',
-      'Built-in DoH only encrypts DNS lookups. Sites blocked at the IP level still require your own network environment or proxy. Plus/Pro unlocks local app capabilities and quotas only, never VPN/proxy services.');
+      '内置 DoH 仅用于加密 DNS 解析，不改变底层网络连通性。Plus / Pro 仅解锁客户端本地效率功能与配额，不包含任何内容托管或网络代理服务。',
+      'Built-in DoH only encrypts DNS lookups. Plus/Pro unlocks local app capabilities and quotas only, never media hosting or proxy services.');
   static String get networkPrecheckButton =>
       _t('付费前一键实测已配站点连通性', 'Test site connectivity before subscribing');
   static String networkPrecheckPass(int ok, int total) => _t(
